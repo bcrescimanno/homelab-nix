@@ -397,9 +397,21 @@ in
     # through /run/current-system/sw/lib/qt-6/plugins. See pkgs/konveyor.nix.
     konveyor
     # Cursor theme `macOS`, the one liquidark uses (Arch's apple_cursor).
-    # Selected in home.activation.plasmaCursor below.
+    # Selected in xdg/kcminputrc below.
     pkgs.apple-cursor
   ];
+
+  # The cursor, locked ([$i]). Every Global Theme, Breeze included, writes its
+  # own cursor to ~/.config/kdedefaults, which outranks /etc/xdg, and deletes the
+  # user's key: a plain value in ~/.config/kcminputrc lasted four minutes
+  # (2026-11-29, a switch to Breeze Dark). An immutable key is the one form a
+  # theme cannot override. Read at login. 24 matches liquidark.
+  environment.etc."xdg/kcminputrc".text = ''
+    [Mouse]
+    cursorTheme[$i]=macOS
+    cursorSize[$i]=24
+  '';
+
   programs.firefox.enable = true;
   programs.gamemode.enable = true;
 
@@ -516,18 +528,6 @@ in
       f="$HOME/.config/autostart/bitwarden.desktop"
       if [[ -e $f && ! -L $f ]]; then run rm -f "$f"; fi
       run rm -f "$f.backup"
-    '';
-
-    # Plasma's cursor. Written with kwriteconfig6 because Plasma owns kcminputrc
-    # (touchpad settings live there too), so it cannot be a store symlink. An
-    # /etc/xdg default would not do: Plasma puts ~/.config/kdedefaults, where
-    # Breeze sets its own cursor, ahead of /etc/xdg. Re-asserted on every
-    # activation; Plasma reads it at login. 24 matches liquidark.
-    home.activation.plasmaCursor = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      for kv in "cursorTheme macOS" "cursorSize 24"; do
-        run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 \
-          --file "$HOME/.config/kcminputrc" --group Mouse --key ''${kv% *} "''${kv#* }"
-      done
     '';
 
     # Konveyor's config.kdl is the settings page's file (it rewrites it), so
