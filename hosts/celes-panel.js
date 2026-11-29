@@ -15,7 +15,7 @@ if (!panel) {
 }
 
 panel.location = "top";
-panel.height = 40;
+panel.height = 36;
 
 const kickoff = panel.widgets("org.kde.plasma.kickoff")[0];
 kickoff.currentConfigGroup = ["General"];
