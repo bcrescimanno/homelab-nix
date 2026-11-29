@@ -530,6 +530,11 @@ in
       run rm -f "$f.backup"
     '';
 
+    # The panel runs at 200%, where the shared 13pt (dotfiles terminal.nix) is
+    # too large. Appended, because Ghostty takes the last font-size. One size
+    # serves every screen, so text is smaller on an external at a lower scale.
+    home.file.".config/ghostty/config".text = lib.mkAfter "font-size = 10";
+
     # Konveyor's config.kdl is the settings page's file (it rewrites it), so
     # Nix owns only this include. Being last, it wins over the same keys in
     # config.kdl's `layout`. Every other setting stays the settings page's.
