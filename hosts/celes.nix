@@ -27,6 +27,9 @@
 
 { config, pkgs, lib, inputs, ... }:
 
+let
+  konveyor = pkgs.callPackage ../pkgs/konveyor.nix { };
+in
 {
   # ---------------------------------------------------------------------------
   # Identity
@@ -392,7 +395,10 @@
     # Konveyor — scrolling column tiling as a KWin effect. Installed means on:
     # the package flips the effect's EnabledByDefault, and KWin finds it
     # through /run/current-system/sw/lib/qt-6/plugins. See pkgs/konveyor.nix.
-    (pkgs.callPackage ../pkgs/konveyor.nix { })
+    konveyor
+    # Cursor theme `macOS`, the one liquidark uses (Arch's apple_cursor).
+    # Selected in home.activation.plasmaCursor below.
+    pkgs.apple-cursor
   ];
   programs.firefox.enable = true;
   programs.gamemode.enable = true;
@@ -511,6 +517,47 @@
       if [[ -e $f && ! -L $f ]]; then run rm -f "$f"; fi
       run rm -f "$f.backup"
     '';
+
+    # Plasma's cursor. Written with kwriteconfig6 because Plasma owns kcminputrc
+    # (touchpad settings live there too), so it cannot be a store symlink. An
+    # /etc/xdg default would not do: Plasma puts ~/.config/kdedefaults, where
+    # Breeze sets its own cursor, ahead of /etc/xdg. Re-asserted on every
+    # activation; Plasma reads it at login. 24 matches liquidark.
+    home.activation.plasmaCursor = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      for kv in "cursorTheme macOS" "cursorSize 24"; do
+        run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 \
+          --file "$HOME/.config/kcminputrc" --group Mouse --key ''${kv% *} "''${kv#* }"
+      done
+    '';
+
+    # Konveyor's config.kdl is the settings page's file (it rewrites it), so
+    # Nix owns only this include. Being last, it wins over the same keys in
+    # config.kdl: change these two here, the settings page cannot. Every other
+    # setting stays the settings page's. Applies live when the file changes;
+    # windows already open keep their width.
+    xdg.configFile."konveyor/nix.kdl".text = ''
+      layout {
+          default-column-width { proportion 0.66; }
+          center-focused-column "always"
+      }
+    '';
+
+    # Append the include once. `optional`, so rolling back to a generation
+    # without nix.kdl is not a config error. Without a config.kdl yet, start
+    # from the shipped default as Konveyor would: it only copies that in when
+    # no file exists, and a file holding just the include would have no binds.
+    home.activation.konveyorInclude = inputs.home-manager.lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      f="$HOME/.config/konveyor/config.kdl"
+      if [[ ! -e $f ]]; then
+        run install -Dm644 ${konveyor}/share/konveyor/default-config.kdl "$f"
+      fi
+      if ! grep -qE '^include "nix\.kdl"' "$f" 2>/dev/null; then
+        if [[ ! -v DRY_RUN ]]; then
+          printf '\n// Set in homelab-nix hosts/celes.nix; keep last.\ninclude "nix.kdl" optional=true\n' >> "$f"
+        fi
+      fi
+    '';
+
     imports = [ "${inputs.dotfiles}/machines/celes.nix" ];
   };
 

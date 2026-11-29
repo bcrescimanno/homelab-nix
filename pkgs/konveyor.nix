@@ -26,7 +26,7 @@
 #
 # Settings live in ~/.config/konveyor/config.kdl, written by the KCM (System
 # Settings → Window Management → Konveyor, or Meta+K → Settings) — user state,
-# not Nix.
+# not Nix, except the keys hosts/celes.nix sets through an included nix.kdl.
 #
 # A manual pin, invisible to Renovate and scripts/refresh-pins: upstream has
 # no releases and pushes most days, and a pinned commit means a bad one never
