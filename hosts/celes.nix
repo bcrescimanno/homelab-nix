@@ -477,6 +477,26 @@
   # ---------------------------------------------------------------------------
   # Home Manager
   # ---------------------------------------------------------------------------
+  # Bitwarden rewrites this entry on every start with the store path it is
+  # running from, so autostart pinned whichever version first created it (2026.10.4
+  # was still starting with 2026.11.0 installed) until GC would have removed it.
+  # It writes in place (fs::write), which follows this link into the read-only
+  # store and fails harmlessly. Turning "start automatically on login" off in the
+  # app deletes the link; the next activation restores it. `force` replaces the
+  # file the app wrote.
+  home-manager.users.brian.xdg.configFile."autostart/bitwarden.desktop" = {
+    force = true;
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Bitwarden
+      Comment=Bitwarden startup script
+      Exec=/run/current-system/sw/bin/bitwarden --autostart
+      StartupNotify=false
+      Terminal=false
+    '';
+  };
+
   home-manager.users.brian = {
     imports = [ "${inputs.dotfiles}/machines/celes.nix" ];
   };
