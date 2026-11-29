@@ -475,6 +475,7 @@
             home-manager.backupFileExtension = "backup";
           }
           ./modules/base.nix
+          ./modules/laptop-update.nix
           ./hosts/celes.nix
         ];
         specialArgs = { inherit inputs r2AccountId brianSshKey; };
