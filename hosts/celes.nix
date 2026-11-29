@@ -552,6 +552,32 @@ in
               preset-column-widths { proportion 0.33; proportion 0.66; proportion 1.0; }
           }
       }
+
+      // Same keys as liquidark's Hyprland (dotfiles .config/hypr/hyprland.lua).
+      // A bind here replaces config.kdl's only when spelled the same (Mod, not
+      // Super), and the settings page cannot change these. Konveyor takes keys
+      // from KDE's default shortcuts, never from ones set by hand.
+      binds {
+          Mod+Return { spawn "ghostty"; }
+          Mod+B hotkey-overlay-title="Firefox" { spawn "firefox"; }
+          Mod+M hotkey-overlay-title="Music" { spawn "ghostty --title=rmpc -e rmpc"; }
+          Mod+Space hotkey-overlay-title="KRunner" { spawn "krunner"; }
+          Mod+F { toggle-window-floating; } // fullscreen: Mod+Shift+F
+
+          Mod+L { focus-column-right; }
+          Mod+Shift+H { move-column-left; }
+          Mod+Shift+L { move-column-right; }
+
+          Mod+J { focus-workspace-down; }
+          Mod+K { focus-workspace-up; }
+          Mod+Shift+J { move-window-to-workspace-down; }
+          Mod+Shift+K { move-window-to-workspace-up; }
+
+          // Mod+L was KDE's lock, Mod+K the cheatsheet.
+          Mod+Alt+L hotkey-overlay-title="Lock screen" { spawn "qdbus org.freedesktop.ScreenSaver /ScreenSaver Lock"; }
+          Mod+Slash hotkey-overlay-title="Show Shortcut Cheatsheet" { show-hotkey-overlay; }
+          Mod+Escape hotkey-overlay-title="Log out, restart or shut down" { spawn "qdbus org.kde.LogoutPrompt /LogoutPrompt promptAll"; }
+      }
     '';
 
     # Append the include once. `optional`, so rolling back to a generation

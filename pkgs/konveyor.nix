@@ -42,6 +42,7 @@
   ninja,
   pkg-config,
   kdePackages,
+  python3,
   libxkbcommon,
   libepoxy,
   libdrm,
@@ -106,6 +107,9 @@ stdenv.mkDerivation {
     wayland
     xorg.libxcb
     xorg.xcbutilwm
+    # konveyor-cheatsheet (Mod+Slash on celes) imports dbus; being a host input
+    # is what makes patchShebangs point its `env python3` here.
+    (python3.withPackages (ps: [ ps.dbus-python ]))
   ];
 
   cmakeFlags = [
