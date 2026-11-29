@@ -399,6 +399,22 @@ in
     # Cursor theme `macOS`, the one liquidark uses (Arch's apple_cursor).
     # Selected in xdg/kcminputrc below.
     pkgs.apple-cursor
+    # The panel's power button (celes-panel.js). Breeze's shutdown icon in
+    # Breeze's red; the logout screen is the one Mod+Escape opens.
+    (pkgs.makeDesktopItem {
+      name = "celes-power";
+      desktopName = "Log out, restart or shut down";
+      exec = "qdbus org.kde.LogoutPrompt /LogoutPrompt promptAll";
+      icon = "celes-power";
+      noDisplay = true;
+    })
+    (pkgs.runCommandLocal "celes-power-icon" { } ''
+      out=$out/share/icons/hicolor/scalable/apps
+      mkdir -p $out
+      sed 's/fill:currentColor/fill:#da4453/; s/class="ColorScheme-Text"//' \
+        ${pkgs.kdePackages.breeze-icons}/share/icons/breeze/actions/22/system-shutdown.svg > $out/celes-power.svg
+      grep -q 'fill:#da4453' $out/celes-power.svg
+    '')
   ];
 
   # The cursor, locked ([$i]). Every Global Theme, Breeze included, writes its
@@ -534,6 +550,34 @@ in
     # too large. Appended, because Ghostty takes the last font-size. One size
     # serves every screen, so text is smaller on an external at a lower scale.
     home.file.".config/ghostty/config".text = lib.mkAfter "font-size = 11";
+
+    # The panel. Plasma rewrites its own layout file, so Nix owns a script that
+    # plasmashell runs, not the file. It runs once per version of the script:
+    # panel changes made by hand stay until celes-panel.js next changes.
+    systemd.user.services.plasma-panel = {
+      Unit = {
+        Description = "Apply celes's Plasma panel layout";
+        After = [ "plasma-plasmashell.service" ];
+        PartOf = [ "graphical-session.target" ];
+        StartLimitIntervalSec = 300;
+        StartLimitBurst = 10;
+      };
+      Service = {
+        Type = "oneshot";
+        RemainAfterExit = true; # so a changed script restarts it on activation
+        Restart = "on-failure"; # the panel may not exist yet at login
+        RestartSec = 5;
+        ExecStart = pkgs.writeShellScript "plasma-panel" ''
+          stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/plasma-panel"
+          if [[ -e $stamp && $(<"$stamp") == ${./celes-panel.js} ]]; then exit 0; fi
+          ${pkgs.systemd}/bin/busctl --user call org.kde.plasmashell /PlasmaShell \
+            org.kde.PlasmaShell evaluateScript s "$(<${./celes-panel.js})" || exit 1
+          ${pkgs.coreutils}/bin/mkdir -p "''${stamp%/*}"
+          echo ${./celes-panel.js} > "$stamp"
+        '';
+      };
+      Install.WantedBy = [ "plasma-workspace.target" ];
+    };
 
     # Konveyor's config.kdl is the settings page's file (it rewrites it), so
     # Nix owns only this include. Being last, it wins over the same keys in
