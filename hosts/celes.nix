@@ -599,6 +599,9 @@ in
           layout {
               default-column-width { proportion 0.66; }
               preset-column-widths { proportion 0.33; proportion 0.66; proportion 1.0; }
+              // Keeps the panel floating. Plasma docks it when a window is
+              // within 1px of its 8px margins, and `gaps 16` lands exactly there.
+              struts { top 1; }
           }
       }
 
