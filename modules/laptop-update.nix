@@ -59,17 +59,34 @@ let
     done
   '';
 
+  # Is a reboot worth it? Yes if the next boot's system is not the one running,
+  # or is, but was switched to live over an older kernel, modules (which carry
+  # NVIDIA's) or systemd. Comparing with the booted system alone called every
+  # deploy or tweak a pending update. Resolved through `activate`: deploy-rs
+  # installs a wrapper, so the profile's own path never equals a system's.
+  pendingFn = ''
+    next=$(dirname "$(readlink -f /nix/var/nix/profiles/system/activate)")
+    reboot_pending() {
+      local part
+      [[ $next == "$(readlink -f /run/current-system)" ]] || return 0
+      for part in kernel kernel-modules systemd; do
+        if [[ $(readlink -f "/run/booted-system/$part") != "$(readlink -f "$next/$part")" ]]; then
+          return 0
+        fi
+      done
+      ! cmp -s /run/booted-system/kernel-params "$next/kernel-params"
+    }
+  '';
+
   update = pkgs.writeShellApplication {
     name = "update";
-    runtimeInputs = [ config.programs.nh.package pkgs.coreutils ];
+    runtimeInputs = [ config.programs.nh.package pkgs.coreutils pkgs.diffutils ];
     text = common + ''
       nh os boot --ask --refresh --fallback --diff always \
         -H ${host} ${remote} "$@"
 
-      # Compare through `activate`: deploy-rs installs a wrapper around the
-      # system, so the profile's own path never equals the booted one.
-      next=$(dirname "$(readlink -f /nix/var/nix/profiles/system/activate)")
-      if [[ $next == "$(readlink -f /run/booted-system)" ]]; then
+      ${pendingFn}
+      if ! reboot_pending; then
         echo "Nothing to reboot into."
         exit 0
       fi
@@ -147,6 +164,7 @@ let
     runtimeInputs = [
       pkgs.git
       pkgs.coreutils
+      pkgs.diffutils
       pkgs.gnugrep
       pkgs.util-linux
       pkgs.libnotify
@@ -197,8 +215,8 @@ let
       echo "$rev" > "$state/staged"
       rm -f "$state/failed"
 
-      next=$(dirname "$(readlink -f /nix/var/nix/profiles/system/activate)")
-      if [[ $next != "$(readlink -f /run/booted-system)" ]]; then
+      ${pendingFn}
+      if reboot_pending; then
         tell "Update ready" "It takes effect at the next reboot."
       fi
     '';
