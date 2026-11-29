@@ -441,10 +441,12 @@
   # Upgrades
   # ---------------------------------------------------------------------------
   #
-  # A laptop is rarely awake at 04:00 and must never be woken for it in a bag,
-  # so no WakeSystem (unlike terra). base.nix's Persistent timer instead runs
-  # the missed upgrade soon after the next resume — but only on AC power, so it
-  # never compiles on battery. A battery resume skips that day entirely.
+  # On demand: `update` (next boot) and `tweak` (live, refuses anything that
+  # needs a reboot), from modules/laptop-update.nix, which also removes the
+  # nightly timer. The timer could not work here: a run on battery was skipped
+  # and one just after resume had no DNS, and when it did run it switched under
+  # a live session. homelab-upgrade itself remains for a manual start, which
+  # ConditionACPower silently skips on battery.
   systemd.services.homelab-upgrade.unitConfig.ConditionACPower = true;
 
   # The Plasma session is the job. A closure that comes up without a display
@@ -452,7 +454,7 @@
   homelab.postUpgradeCheck.services = [ "display-manager" ];
 
   # homelab.reboot.auto stays false: a laptop is not rebooted from under its
-  # user. A kernel bump gets the nightly "Reboot pending" push instead.
+  # user. `update` offers the reboot.
 
   # ---------------------------------------------------------------------------
   # SOPS Secrets
