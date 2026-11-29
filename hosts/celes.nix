@@ -532,13 +532,25 @@ in
 
     # Konveyor's config.kdl is the settings page's file (it rewrites it), so
     # Nix owns only this include. Being last, it wins over the same keys in
-    # config.kdl: change these two here, the settings page cannot. Every other
-    # setting stays the settings page's. Applies live when the file changes;
-    # windows already open keep their width.
+    # config.kdl's `layout`. Every other setting stays the settings page's.
+    # Applies live when the file changes; windows already open keep their width.
+    #
+    # Widths are for the built-in panel only; external screens keep config.kdl's.
+    # A monitor-profile, not `output "eDP-1"`: the settings page writes an
+    # `output` block when that screen is customized, and two with one name is a
+    # fatal config error. A monitor uses only the first profile it matches, and
+    # the shipped ones (portrait, ultrawide) do not match this panel.
     xdg.configFile."konveyor/nix.kdl".text = ''
       layout {
-          default-column-width { proportion 0.66; }
           center-focused-column "always"
+      }
+
+      monitor-profile "celes-panel" {
+          match name="^eDP-1$"
+          layout {
+              default-column-width { proportion 0.66; }
+              preset-column-widths { proportion 0.33; proportion 0.66; proportion 1.0; }
+          }
       }
     '';
 
