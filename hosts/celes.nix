@@ -132,6 +132,19 @@
     enable = true;
     enable32Bit = true; # Wine/Lutris and 32-bit games
   };
+  assertions = [
+    (
+      let
+        version = config.boot.kernelPackages.nvidiaPackages.latest.version;
+        reviewed = "620.73.04";
+      in
+      {
+        assertion = version == reviewed;
+        message = "celes: patches/nvidia-open-rtd3-kthread-nullfs.patch was reviewed for NVIDIA ${reviewed}, not ${version}. See hardware.nvidia in hosts/celes.nix.";
+      }
+    )
+  ];
+
   hardware.nvidia = {
     # Ada works with either; the open modules are what Arch ran (nvidia-open).
     open = true;
@@ -149,13 +162,14 @@
     # empty. Only `.open` is overridden — the userspace driver, firmware and
     # 32-bit libs are the stock derivations.
     #
-    # The patch is rebased onto 615.78.08 exactly (no fuzz). DROP IT once a
-    # release carries the fix: a bump of `latest` past 615.78.08 makes it fail to
-    # apply, which fails celes's build (nightly upgrade or deploy) and nothing
-    # else — CI never builds celes. Then check #1507/#1512. If the new
-    # version still lacks the fix, rebase the patch onto it. If it has the
-    # fix, delete the patch. Not an overlayWorkarounds entry: those probe a
-    # top-level pkgs attribute, and this is a kernelPackages-scoped module.
+    # The patch applies with fuzz to drivers nobody has looked at (it did to
+    # 620.73.04, one hunk 1009 lines away), so `patch` failing is no safeguard.
+    # The assertion below is: on any other version it fails `flake check`, and
+    # with it the lock PR. Then check #1507/#1512. If that version has the fix,
+    # delete the patch and the assertion; if not, read where each hunk lands and
+    # update the version. 620.73.04 was reviewed, built, and RTD3 reached D3cold
+    # on 2026-11-28. Not an overlayWorkarounds entry: those probe a top-level
+    # pkgs attribute, and this is a kernelPackages-scoped module.
     package =
       let
         base = config.boot.kernelPackages.nvidiaPackages.latest;
@@ -441,20 +455,12 @@
   # Upgrades
   # ---------------------------------------------------------------------------
   #
-  # On demand: `update` (next boot) and `tweak` (live, refuses anything that
-  # needs a reboot), from modules/laptop-update.nix, which also removes the
-  # nightly timer. The timer could not work here: a run on battery was skipped
-  # and one just after resume had no DNS, and when it did run it switched under
-  # a live session. homelab-upgrade itself remains for a manual start, which
-  # ConditionACPower silently skips on battery.
-  systemd.services.homelab-upgrade.unitConfig.ConditionACPower = true;
-
-  # The Plasma session is the job. A closure that comes up without a display
-  # manager is a failed upgrade, and post-upgrade-check rolls it back.
-  homelab.postUpgradeCheck.services = [ "display-manager" ];
+  # modules/laptop-update.nix: new revisions of main are staged for the next
+  # boot automatically, plus `update` and `tweak` by hand. Nothing unattended
+  # ever switches the running session.
 
   # homelab.reboot.auto stays false: a laptop is not rebooted from under its
-  # user. `update` offers the reboot.
+  # user. `update` offers the reboot; staging only notifies.
 
   # ---------------------------------------------------------------------------
   # SOPS Secrets
@@ -482,8 +488,10 @@
   # was still starting with 2026.11.0 installed) until GC would have removed it.
   # It writes in place (fs::write), which follows this link into the read-only
   # store and fails harmlessly. Turning "start automatically on login" off in the
-  # app deletes the link; the next activation restores it. `force` replaces the
-  # file the app wrote.
+  # app deletes the link, and on again writes a plain file; the activation step
+  # removes that file first. It must not survive as `bitwarden.desktop.backup`
+  # (home-manager.backupFileExtension): systemd starts that as a second autostart
+  # entry, and a second instance raises the window and asks to unlock.
   home-manager.users.brian.xdg.configFile."autostart/bitwarden.desktop" = {
     force = true;
     text = ''
@@ -498,6 +506,11 @@
   };
 
   home-manager.users.brian = {
+    home.activation.bitwardenAutostart = inputs.home-manager.lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+      f="$HOME/.config/autostart/bitwarden.desktop"
+      if [[ -e $f && ! -L $f ]]; then run rm -f "$f"; fi
+      run rm -f "$f.backup"
+    '';
     imports = [ "${inputs.dotfiles}/machines/celes.nix" ];
   };
 

@@ -1,6 +1,12 @@
-# modules/laptop-update.nix — on-demand updates for celes: `update` and `tweak`
+# modules/laptop-update.nix — updates for celes: auto-staging, `update`, `tweak`
 #
-# Both are thin wrappers around nh (build, package diff, confirm).
+# homelab-upgrade here STAGES: when main has moved it builds it and makes it the
+# next boot's default, then says so on the desktop. It never switches. It tries
+# every two hours and skips quietly on battery, offline, or on a metered link.
+# A revision that failed is retried once a day. Staging main replaces a `tweak`
+# that was never merged at the next boot.
+#
+# `update` and `tweak` are thin wrappers around nh (build, diff, confirm).
 #
 #   update   Everything on main, from GitHub. Installs it for the NEXT BOOT and
 #            offers the reboot. Never touches the running session: `switch`
@@ -20,8 +26,9 @@
 # comparison after it catches same-nixpkgs changes (kernel params, modules, a
 # driver patch). It compares with the BOOTED system, which is what is running.
 #
-# No health check or rollback runs after either one, unlike homelab-upgrade:
-# someone is at the keyboard. The previous generation is in the boot menu.
+# No health check or rollback runs after any of these: they would test the
+# running system, which staging does not change. The previous generation is in
+# the boot menu.
 #
 # --fallback: away from the LAN cache.theshire.io may be unreachable, and then
 # Nix must build or use cache.nixos.org rather than fail.
@@ -135,6 +142,68 @@ let
     '';
   };
 
+  stage = pkgs.writeShellApplication {
+    name = "homelab-stage";
+    runtimeInputs = [
+      pkgs.git
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.util-linux
+      pkgs.libnotify
+      pkgs.systemd
+      config.nix.package
+      config.system.build.nixos-rebuild
+    ];
+    text = ''
+      state=/var/lib/homelab-upgrade
+      tell() {
+        runuser -u brian -- env XDG_RUNTIME_DIR=/run/user/1000 \
+          DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+          notify-send -a update "$1" "$2" || true
+      }
+
+      # NMMetered: 1 = yes, 3 = guessed yes.
+      metered=$(busctl get-property org.freedesktop.NetworkManager \
+        /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered || true)
+      if [[ $metered == "u 1" || $metered == "u 3" ]]; then
+        echo "metered connection, skipping"
+        exit 0
+      fi
+
+      # DNS is often not up yet just after a resume.
+      rev=""
+      for _ in {1..10}; do
+        rev=$(timeout 20 git ls-remote https://github.com/bcrescimanno/homelab-nix refs/heads/main | cut -f1) || rev=""
+        if [[ -n $rev ]]; then break; fi
+        sleep 15
+      done
+      if ! grep -qE '^[0-9a-f]{40}$' <<< "$rev"; then
+        echo "GitHub unreachable, trying again later"
+        exit 0
+      fi
+
+      if [[ -e $state/staged && $(< "$state/staged") == "$rev" ]]; then
+        echo "$rev already staged"
+        exit 0
+      fi
+      if [[ -e $state/failed && $(< "$state/failed") == "$rev" ]] &&
+        (( $(date +%s) - $(stat -c %Y "$state/failed") < 86400 )); then
+        echo "$rev failed less than a day ago, not retrying yet"
+        exit 0
+      fi
+
+      echo "$rev" > "$state/failed"
+      nixos-rebuild boot --fallback --flake "${remote}/$rev#${host}"
+      echo "$rev" > "$state/staged"
+      rm -f "$state/failed"
+
+      next=$(dirname "$(readlink -f /nix/var/nix/profiles/system/activate)")
+      if [[ $next != "$(readlink -f /run/booted-system)" ]]; then
+        tell "Update ready" "It takes effect at the next reboot."
+      fi
+    '';
+  };
+
   # Measures what is RUNNING against main: the revision is baked in, as in
   # flake-freshness.nix. Quiet unless main has actually moved on.
   reminder = pkgs.writeShellApplication {
@@ -165,9 +234,16 @@ in
   programs.nh.enable = true;
   environment.systemPackages = [ update tweak ];
 
-  # Updates are on demand here. The service stays (and deploy still works);
-  # only its schedule goes, so nothing switches a running session by itself.
-  systemd.timers.homelab-upgrade.wantedBy = lib.mkForce [ ];
+  systemd.services.homelab-upgrade = {
+    description = lib.mkForce "Stage the latest homelab-nix for the next boot";
+    serviceConfig.ExecStart = lib.mkForce (lib.getExe stage);
+    unitConfig = {
+      ConditionACPower = true;
+      # The check and its rollback examine the running system; see the header.
+      OnSuccess = lib.mkForce [ ];
+    };
+  };
+  systemd.timers.homelab-upgrade.timerConfig.OnCalendar = lib.mkForce "00/2:00";
 
   systemd.user.services.update-reminder = {
     description = "Remind when this system is well behind main";
