@@ -56,10 +56,19 @@ jobs:
   build-x86_64:
     name: Build x86_64 closure (orthanc)
     runs-on: [self-hosted, Linux, X64, nix-builder]
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Build orthanc closure
         run: |
           nix build --no-link \
             .#nixosConfigurations.orthanc.config.system.build.toplevel
+      # A step rather than a job: the job name is the required check in the
+      # ruleset, so celes blocks the merge without a ruleset change. It also
+      # leaves celes' closure in attic, so the laptop downloads instead of
+      # compiling. celes tracks main by itself (modules/laptop-update.nix), so
+      # an unbuildable closure must not reach main.
+      - name: Build celes closure
+        run: |
+          nix build --no-link \
+            .#nixosConfigurations.celes.config.system.build.toplevel
