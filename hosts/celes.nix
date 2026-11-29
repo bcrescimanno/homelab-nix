@@ -535,9 +535,6 @@ in
     # config.kdl's `layout`. Every other setting stays the settings page's.
     # Applies live when the file changes; windows already open keep their width.
     #
-    # focus-ring off: the shipped config points it at an animated border style
-    # (glow, lightning, particles, sound-reactive waveform) on every window.
-    #
     # Widths are for the built-in panel only; external screens keep config.kdl's.
     # A monitor-profile, not `output "eDP-1"`: the settings page writes an
     # `output` block when that screen is customized, and two with one name is a
@@ -546,7 +543,6 @@ in
     xdg.configFile."konveyor/nix.kdl".text = ''
       layout {
           center-focused-column "always"
-          focus-ring { off; }
       }
 
       monitor-profile "celes-panel" {
