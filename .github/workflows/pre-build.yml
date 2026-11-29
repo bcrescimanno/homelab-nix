@@ -69,6 +69,14 @@ jobs:
       # compiling. celes tracks main by itself (modules/laptop-update.nix), so
       # an unbuildable closure must not reach main.
       - name: Build celes closure
+        if: ${{ !cancelled() }}
         run: |
           nix build --no-link \
             .#nixosConfigurations.celes.config.system.build.toplevel
+      # Same reasoning: terra upgrades itself nightly. Runs even if celes
+      # failed, so one PR run reports both.
+      - name: Build terra closure
+        if: ${{ !cancelled() }}
+        run: |
+          nix build --no-link \
+            .#nixosConfigurations.terra.config.system.build.toplevel
