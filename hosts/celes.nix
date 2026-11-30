@@ -227,6 +227,10 @@ in
     };
   };
 
+  # Known and left alone: on battery the 4070 wakes for ~22 s every few minutes.
+  # It is firmware (EC query 0xB6 → NPCF notify), not an app. Findings, idle power
+  # figures and how to measure: hosts/celes-power.md.
+
   # NOT SET YET: KWIN_DRM_DEVICES. On Arch, Hyprland had to be pinned to the
   # iGPU (AQ_DRM_DEVICES) or it kept opening the NVIDIA node and waking it, and
   # KWin has a reported twin of that bug: it opens the D3cold dGPU and stalls
