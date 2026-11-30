@@ -396,6 +396,21 @@ in
     # the package flips the effect's EnabledByDefault, and KWin finds it
     # through /run/current-system/sw/lib/qt-6/plugins. See pkgs/konveyor.nix.
     konveyor
+    # KWin script; on by default, so being installed is what turns it on. KWin
+    # loads scripts at login only.
+    (pkgs.runCommandLocal "celes-bitwarden-popout" { } ''
+      d=$out/share/kwin/scripts/celes-bitwarden-popout
+      install -Dm644 ${./celes-bitwarden-popout.js} $d/contents/code/main.js
+      cp ${pkgs.writeText "metadata.json" (builtins.toJSON {
+        KPackageStructure = "KWin/Script";
+        X-Plasma-API = "javascript";
+        KPlugin = {
+          Id = "celes-bitwarden-popout";
+          Name = "Float Bitwarden's Firefox pop-out";
+          EnabledByDefault = true;
+        };
+      })} $d/metadata.json
+    '')
     # Cursor theme `macOS`, the one liquidark uses (Arch's apple_cursor).
     # Selected in xdg/kcminputrc below.
     pkgs.apple-cursor
