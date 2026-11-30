@@ -54,6 +54,29 @@ in
   boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.cpu.amd.updateMicrocode = true;
 
+  # Boot and shutdown splash. Breeze with its stock Plasma logo, because the
+  # splash Plasma shows after login is the same picture: white logo, centred on
+  # black. theme = "breeze" alone would give NixOS's rebranded build of it (a
+  # 48px snowflake), hence themePackages.
+  #
+  # DeviceScale is pinned to the panel's 200%, so the script theme never renders
+  # at 1x (tiny). Plymouth has one scale, so an external screen gets 2x too. The
+  # font is the one the theme asks for; only this file goes into the initrd.
+  #
+  # Escape shows the console. If a boot goes wrong, `e` in the systemd-boot menu
+  # and `plymouth.enable=0 loglevel=7 systemd.show_status=true` gives text back.
+  boot.plymouth = {
+    enable = true;
+    theme = "breeze";
+    themePackages = [ pkgs.kdePackages.breeze-plymouth ];
+    font = "${pkgs.noto-fonts}/share/fonts/noto/NotoSans.ttf";
+    extraConfig = "DeviceScale=2";
+  };
+  # Keeps text off the screen before and after the splash. `auto` still prints
+  # unit status when something fails or stalls. The module adds `splash`.
+  boot.consoleLogLevel = 3;
+  boot.kernelParams = [ "quiet" "udev.log_level=3" "systemd.show_status=auto" ];
+
   # MT7922 Wi-Fi/Bluetooth, and the Cirrus CS35L56 speaker amps — their tuning
   # (cirrus/cs35l56-b0-dsp1-misc-10431b13-*) is in linux-firmware. Without
   # this the speakers are silent.
