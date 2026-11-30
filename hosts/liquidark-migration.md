@@ -60,7 +60,7 @@ Both paths use the same Konveyor file. Settings that differ from celes:
 | Desktop config | The same module as celes | The same Konveyor file; KDE locks and the panel need an Arch variant |
 | A KWin that Konveyor can't build against | The lock PR fails CI; the old pair keeps running. **Blocks updates for every host** | With the packaging below, pacman refuses the upgrade; the old pair keeps running. Blocks updates for liquidark only |
 | A KWin that builds but misbehaves | Boot the previous generation | Downgrade Plasma packages by hand (ext4, no snapshots) |
-| Packaging to write | None on day one beyond Konveyor (done, for celes). fcp-support if testing shows it's needed, three optional apps | Konveyor only |
+| Packaging to write | No overrides. fcp-support, beyond Konveyor (done, for celes). EverQuest Companion if it's played again | Konveyor only |
 | Package gaps | Very small (section 4.2) | None; everything is installed |
 | Effort to start | A day or two | An evening |
 | Undoing it | Pick the other disk at boot | Pick Hyprland at login, until the login manager changes |
@@ -86,7 +86,7 @@ Not recommended: a **fresh Arch install on the 9100 PRO**. It gets A's clean sta
   - Carried over because they change what is being measured: `pcie_aspm=off`, `no_console_suspend`, `kernel.softlockup_panic=1`, zram, oomd, no s2idle fallback (`mem_sleep` is `deep`).
   - Carried over because they are features: the Home Assistant monitor sync (it hardcodes `/usr/bin/nm-online`), mpd, the SM7B source, the NFS media mount, the `sg` module, the SuperDrive udev rule (hardcodes `/usr/bin/sg_raw`), `cdrom` and `audio` groups, `programs.nix-ld`, `hardware.keyboard.qmk`.
   - **Not** carried over: the greeter audio drop-ins, `disable-suspension.conf`, `snd_hda_intel power_save=0`, every script in `.config/bin`, and the world-writable hidraw rule.
-- [ ] A dotfiles machine file for NixOS without `arch.nix`, `wayland.nix` or `greeter.nix`, and without `/usr/bin/sops` in the qbt-tui activation.
+- [ ] A dotfiles machine file for NixOS without `arch.nix`, `wayland.nix` or `greeter.nix`, and without the qbt-tui activation (dropped).
 - [ ] Secrets: `secrets/liquidark.yaml` with a new host key and all three recipients. The admin key is a separate key and stays in `~`.
 - [ ] Decide:
   - [ ] **Passwordless sudo.** `base.nix` enables it. liquidark asks for a password today and holds the admin key.
@@ -103,22 +103,36 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
   - Fallback if 11.0 misbehaves: 11.22, three lines of `wine/sources.nix`, about 10 minutes to build (**tested**). nixpkgs #590608 (11.23) is open and would end the question.
   - Return of Reckoning is the one Lutris game set to the `system` Wine. Give it a GE-Proton runner.
   - When testing Wine prefixes, set `WINEDLLOVERRIDES=winemenubuilder.exe=d`. Without it a throwaway prefix takes over the file associations in `~/.local/share/applications`.
-- [ ] **fcp-support: only if needed.** It is not the audio driver (that is in the kernel). It creates the mixer and routing controls that `alsa-scarlett-gui` uses. **Test first, on Arch**: mask `fcp-server@`, power-cycle the Scarlett, reboot, and see whether playback, routing and the SM7B survive. If they do, add this the first time routing has to change. It also matters to the audio question, because it talks to the Scarlett on every start, and nobody has run without it. **Tested**: builds and finds the Scarlett; the unit and udev rule are not wired.
+- [ ] **fcp-support: required, the only new package.** liquidark is the only machine that manages the Scarlett, and `alsa-scarlett-gui` (in nixpkgs, 0.5.1, the same as Arch) has no mixer or routing controls without its daemon. Audio itself is the kernel driver's.
+  - **Pin the commit Arch runs** (`8313436`, 2026-05-19). With GUI 0.5.1 that pair is known to work here, and it keeps the Scarlett's software the same on both sides of the trial. Move to 1.0 and a matching GUI afterwards; newer versions need `systemd.tmpfiles.packages` too.
+  - **Tested** 2026-11-30: builds unpatched, reads the Scarlett, and NixOS generates the right unit and udev rule. Not tested: the daemon running on NixOS, or the mixer.
+  - Brian must be in `audio`. `programs.alsa-scarlett-gui` doesn't exist; it's a plain package. Arch's polkit rule (start/stop without a password) is the AUR package's own addition; leave it out unless something asks. Firmware updates need the separate firmware package; not included.
+
   ```nix
+  # pkgs/fcp-support.nix
   stdenv.mkDerivation {
     pname = "fcp-support";
-    version = "unstable-2026-11-05"; # 02be3c9081658af9c5b1246294a054d5eb24ef60
+    version = "0.5-unstable-2026-05-19";
+    src = fetchFromGitHub {
+      owner = "geoffreybennett";
+      repo = "fcp-support";
+      rev = "8313436baf7f704adfab15c03c116ada30eb1b9a";
+      hash = "sha256-pFONdGwwCFBjNzMQAld/XSAD5HqNskMH2gt1vdnAyxc=";
+    };
     nativeBuildInputs = [ pkg-config ];
-    buildInputs = [ alsa-lib openssl systemd zlib json_c libusb1 ];
-    makeFlags = [ "PREFIX=$(out)" "DESTDIR=" "UDEVDIR=$(out)/lib/udev/rules.d" "SYSTEMD_DIR=$(out)/lib/systemd/system" ];
-    postPatch = "sed -i s,/etc/tmpfiles.d,$out/lib/tmpfiles.d,g Makefile";
+    buildInputs = [ alsa-lib openssl systemd zlib json_c ];
+    makeFlags = [ "PREFIX=$(out)" ];
   }
+
+  # hosts/liquidark.nix
+  environment.systemPackages = [ fcp-support pkgs.alsa-scarlett-gui ];
+  services.udev.packages = [ fcp-support ];
+  systemd.packages = [ fcp-support ];
+  users.users.brian.extraGroups = [ "audio" ];
   ```
 - When missed, not before:
   - **EverQuest Companion** (last used with the game, 2026-09-22): app bundles (`buildNpmPackage` + `importNpmLock`) and engine (`cargoRoot = "engine"`, `src` = the whole repo) both build (**tested**). The Arch PKGBUILD's patches and launcher still need porting.
-  - **qbittorrent-tui** 0.1.6: `buildGoModule`, `vendorHash = "sha256-S8ZOHJ+tVLLHFRllZ0iOTOiwuOVe4IL6wAfV10Olatc="` (**tested**, builds). The web UI covers it, and celes does without.
-  - **Helium**: `appimageTools.wrapType2` (**tested** to `--version`). nixpkgs #498572 is open.
-- Dropped for lack of use: CurseForge (last data 2026-06-17; Prism installs CurseForge packs) and both anime launchers (last data 2025-03 and 2024-10), with their host blocks.
+- Dropped for lack of use: Helium, qbittorrent-tui (Brian, 2026-11-30), CurseForge (last data 2026-06-17; Prism installs CurseForge packs) and both anime launchers (last data 2025-03 and 2024-10), with their host blocks.
 - Dropped: the Minecraft launcher (Prism instead), Quake II RTX (needs OpenSSL 1.1, removed from nixpkgs), Windows 11 fonts (`corefonts` and `vista-fonts` cover part), the Brother driver (the printer advertises AirPrint; print a page), and everything that only serves Hyprland or pacman.
 - Lutris: set `gpu` to Auto, drop `WINE_MONO_CACHE_DIR`.
 
