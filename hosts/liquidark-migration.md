@@ -60,7 +60,7 @@ Both paths use the same Konveyor file. Settings that differ from celes:
 | Desktop config | The same module as celes | The same Konveyor file; KDE locks and the panel need an Arch variant |
 | A KWin that Konveyor can't build against | The lock PR fails CI; the old pair keeps running. **Blocks updates for every host** | With the packaging below, pacman refuses the upgrade; the old pair keeps running. Blocks updates for liquidark only |
 | A KWin that builds but misbehaves | Boot the previous generation | Downgrade Plasma packages by hand (ext4, no snapshots) |
-| Packaging to write | No overrides. fcp-support, beyond Konveyor (done, for celes). EverQuest Companion if it's played again | Konveyor only |
+| Packaging to write | fcp-support, and a Wine override unless nixpkgs has 11.23 by then, beyond Konveyor (done, for celes). EverQuest Companion if it's played again | Konveyor only |
 | Package gaps | Very small (section 4.2) | None; everything is installed |
 | Effort to start | A day or two | An evening |
 | Undoing it | Pick the other disk at boot | Pick Hyprland at login, until the login manager changes |
@@ -98,9 +98,44 @@ Not recommended: a **fresh Arch install on the 9100 PRO**. It gets A's clean sta
 
 Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of these plus Plasma, Steam and NVIDIA evaluates (**tested**); it was not built or booted.
 
-- [ ] **Wine: no override. Run EAC on `wineWow64Packages.stable` (11.0)**, which is cached. nixpkgs' staging is 11.21, where EAC can't see the drives. **Tested** with `~/wine-bug-60527/sptest.c` on both drives: 11.21 fails; 11.0, 11.19 and 11.22 pass. A copy of the real EAC prefix updates to 11.0 and still sees both drives. Not tested: EAC itself or a rip. Only EAC's launcher needs it, so make it absolute (`${wineWow64Packages.stable}/bin/wine`) rather than choosing the system Wine.
-  - Copy the prefix, don't share it with Arch. It was last updated by 11.19 (an earlier draft wrongly said 11.22).
-  - Fallback if 11.0 misbehaves: 11.22, three lines of `wine/sources.nix`, about 10 minutes to build (**tested**). nixpkgs #590608 (11.23) is open and would end the question.
+- [ ] **Wine: staging, 11.22 or newer. Not stable 11.0** (Brian, 2026-11-30). 11.20 and 11.21 can't read the CD drives (WineHQ 60527) and 11.21 is what nixpkgs has. **Tested** with `~/wine-bug-60527/sptest.c` on both drives: 11.21 fails; 11.0, 11.19, 11.22 and 11.23 pass. A copy of the real EAC prefix updates to 11.23 and sees both drives. Not tested: EAC itself or a rip.
+  - If nixpkgs #590608 (11.23; two approvals on 11-30, open because it breaks `vinegar`) has reached the lock by install day: use nixpkgs' package, no override.
+  - If not: the override below. **Tested**: 11.22 gives the same store path as editing nixpkgs' `sources.nix` directly, and 11.23 builds in about 10 minutes. It steps aside once nixpkgs is as new. Add an `overlayWorkarounds` entry.
+  - It is rebuilt whenever a lock bump changes Wine's build inputs, so let CI build it and liquidark pull it from attic.
+  - **Don't bump it unattended.** Tracking the newest release would have taken 11.20. Run `sptest` before each move; CI has no drive.
+  - Being behind is normal, not an anomaly. Measured 2026-11-30: in 2026 nixpkgs merged a release a median 8 days after it came out and skipped 8 of 21 (2024: 1–2 days, two skipped). This repo's lock was current on 8% of days since March, two or more releases behind on about half, and four weeks or more past the first missing release on 28%.
+
+  ```nix
+  # pkgs/wine-staging.nix
+  { lib, fetchurl, fetchFromGitLab, wineWow64Packages }:
+  let
+    version = "11.23";
+    hash = "sha256-s+7uiDc4Oz7vtl5blYUaJWjR3FRwLLEAIH3QCCsaIn8=";
+    stagingHash = "sha256-JphzwUoaKzrVhH8Kb5hmATuEoQw0uHnGUKDJg4mK3DM=";
+    base = wineWow64Packages.staging;
+    bump = old: fetchurl {
+      url = "https://dl.winehq.org/wine/source/${lib.versions.major version}.x/wine-${version}.tar.xz";
+      inherit hash;
+    } // {
+      inherit version;
+      inherit (old) patches gecko32 gecko64 mono updateScript;
+      staging = fetchFromGitLab {
+        domain = "gitlab.winehq.org";
+        owner = "wine";
+        repo = "wine-staging";
+        rev = "v${version}";
+        hash = stagingHash;
+      } // { inherit version; inherit (old.staging) disabledPatchsets; };
+    };
+  in
+  if lib.versionAtLeast base.version version then base
+  else base.override (old: {
+    callPackage = fn: args:
+      let r = old.callPackage fn args;
+      in if builtins.isPath fn && baseNameOf fn == "sources.nix" then r // { unstable = bump r.unstable; } else r;
+  })
+  ```
+  - Copy the EAC prefix, don't share it with Arch. It was last updated by 11.19 (an earlier draft wrongly said 11.22).
   - Return of Reckoning is the one Lutris game set to the `system` Wine. Give it a GE-Proton runner.
   - When testing Wine prefixes, set `WINEDLLOVERRIDES=winemenubuilder.exe=d`. Without it a throwaway prefix takes over the file associations in `~/.local/share/applications`.
 - [ ] **fcp-support: required, the only new package.** liquidark is the only machine that manages the Scarlett, and `alsa-scarlett-gui` (in nixpkgs, 0.5.1, the same as Arch) has no mixer or routing controls without its daemon. Audio itself is the kernel driver's.
