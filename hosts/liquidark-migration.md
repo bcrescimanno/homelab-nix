@@ -60,8 +60,8 @@ Both paths use the same Konveyor file. Settings that differ from celes:
 | Desktop config | The same module as celes | The same Konveyor file; KDE locks and the panel need an Arch variant |
 | A KWin that Konveyor can't build against | The lock PR fails CI; the old pair keeps running. **Blocks updates for every host** | With the packaging below, pacman refuses the upgrade; the old pair keeps running. Blocks updates for liquidark only |
 | A KWin that builds but misbehaves | Boot the previous generation | Downgrade Plasma packages by hand (ext4, no snapshots) |
-| Packaging to write | Wine 11.22 override and fcp-support on day one, about five more later | Konveyor only |
-| Package gaps | Small (section 4) | None; everything is installed |
+| Packaging to write | None on day one beyond Konveyor (done, for celes). fcp-support if testing shows it's needed, three optional apps | Konveyor only |
+| Package gaps | Very small (section 4.2) | None; everything is installed |
 | Effort to start | A day or two | An evening |
 | Undoing it | Pick the other disk at boot | Pick Hyprland at login, until the login manager changes |
 | After cutover | One more host in this repo, same workflow as celes | The machine stays the odd one out |
@@ -84,7 +84,7 @@ Not recommended: a **fresh Arch install on the 9100 PRO**. It gets A's clean sta
   - `/home/brian/Games` by UUID `8923dc4d-3ecc-4c30-8bf6-ab878581bb8f`, `nofail`. Do not mount Arch's `/` or share `/home`.
   - NVIDIA `latest`, open, `powerManagement.enable`. Not celes's hybrid, RTD3 or PRIME settings. `boot.kernelPackages = linuxPackages_latest`.
   - Carried over because they change what is being measured: `pcie_aspm=off`, `no_console_suspend`, `kernel.softlockup_panic=1`, zram, oomd, no s2idle fallback (`mem_sleep` is `deep`).
-  - Carried over because they are features: the Home Assistant monitor sync (it hardcodes `/usr/bin/nm-online`), mpd, the SM7B source, the NFS media mount, the `sg` module, the SuperDrive udev rule (hardcodes `/usr/bin/sg_raw`), the HoYoverse host blocks, `cdrom` and `audio` groups, `programs.nix-ld`, `hardware.keyboard.qmk`.
+  - Carried over because they are features: the Home Assistant monitor sync (it hardcodes `/usr/bin/nm-online`), mpd, the SM7B source, the NFS media mount, the `sg` module, the SuperDrive udev rule (hardcodes `/usr/bin/sg_raw`), `cdrom` and `audio` groups, `programs.nix-ld`, `hardware.keyboard.qmk`.
   - **Not** carried over: the greeter audio drop-ins, `disable-suspension.conf`, `snd_hda_intel power_save=0`, every script in `.config/bin`, and the world-writable hidraw rule.
 - [ ] A dotfiles machine file for NixOS without `arch.nix`, `wayland.nix` or `greeter.nix`, and without `/usr/bin/sops` in the qbt-tui activation.
 - [ ] Secrets: `secrets/liquidark.yaml` with a new host key and all three recipients. The admin key is a separate key and stays in `~`.
@@ -98,14 +98,12 @@ Not recommended: a **fresh Arch install on the 9100 PRO**. It gets A's clean sta
 
 Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of these plus Plasma, Steam and NVIDIA evaluates (**tested**); it was not built or booted.
 
-- [ ] **Wine 11.22** (day one). nixpkgs has 11.21, where EAC can't see the drives. **Tested** with `~/wine-bug-60527/sptest.c` on both drives: 11.21 fails; 11.19, stable 11.0 and 11.22 pass. 11.22 was built from nixpkgs by changing three lines of `wine/sources.nix`, in about 10 minutes:
-  ```
-  version = "11.22"
-  wine     sha256-8XLpwb5z6GIFferh8OA86VkZmGxd+KGOHAgpw0hjye4=
-  staging  sha256-kxryu+lTxQv2WJZh7fpYSpVh4gbko18ADTX2tf97I94=
-  ```
-  Don't run the EAC prefix under anything older: 11.22 has already upgraded it. Add an `overlayWorkarounds` entry; it goes away when nixpkgs reaches 11.22.
-- [ ] **fcp-support** (day one; the Scarlett's driver daemon). **Tested**: builds and finds the Scarlett. The unit and udev rule still need wiring. Optional: the separate firmware package.
+- [ ] **Wine: no override. Run EAC on `wineWow64Packages.stable` (11.0)**, which is cached. nixpkgs' staging is 11.21, where EAC can't see the drives. **Tested** with `~/wine-bug-60527/sptest.c` on both drives: 11.21 fails; 11.0, 11.19 and 11.22 pass. A copy of the real EAC prefix updates to 11.0 and still sees both drives. Not tested: EAC itself or a rip. Only EAC's launcher needs it, so make it absolute (`${wineWow64Packages.stable}/bin/wine`) rather than choosing the system Wine.
+  - Copy the prefix, don't share it with Arch. It was last updated by 11.19 (an earlier draft wrongly said 11.22).
+  - Fallback if 11.0 misbehaves: 11.22, three lines of `wine/sources.nix`, about 10 minutes to build (**tested**). nixpkgs #590608 (11.23) is open and would end the question.
+  - Return of Reckoning is the one Lutris game set to the `system` Wine. Give it a GE-Proton runner.
+  - When testing Wine prefixes, set `WINEDLLOVERRIDES=winemenubuilder.exe=d`. Without it a throwaway prefix takes over the file associations in `~/.local/share/applications`.
+- [ ] **fcp-support: only if needed.** It is not the audio driver (that is in the kernel). It creates the mixer and routing controls that `alsa-scarlett-gui` uses. **Test first, on Arch**: mask `fcp-server@`, power-cycle the Scarlett, reboot, and see whether playback, routing and the SM7B survive. If they do, add this the first time routing has to change. It also matters to the audio question, because it talks to the Scarlett on every start, and nobody has run without it. **Tested**: builds and finds the Scarlett; the unit and udev rule are not wired.
   ```nix
   stdenv.mkDerivation {
     pname = "fcp-support";
@@ -116,9 +114,11 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
     postPatch = "sed -i s,/etc/tmpfiles.d,$out/lib/tmpfiles.d,g Makefile";
   }
   ```
-- [ ] **qbittorrent-tui** 0.1.6: `buildGoModule`, `vendorHash = "sha256-S8ZOHJ+tVLLHFRllZ0iOTOiwuOVe4IL6wAfV10Olatc="` (**tested**, builds).
-- [ ] **EverQuest Companion**: app bundles (`buildNpmPackage` + `importNpmLock`) and engine (`cargoRoot = "engine"`, `src` = the whole repo) both build (**tested**). The Arch PKGBUILD's patches and launcher still need porting.
-- [ ] When missed: Helium (`appimageTools.wrapType2`, **tested** to `--version`), CurseForge (`autoPatchelf` on the .deb builds, launch untested), the anime launchers (`ezKEa/aagl-gtk-on-nix`, **read**).
+- When missed, not before:
+  - **EverQuest Companion** (last used with the game, 2026-09-22): app bundles (`buildNpmPackage` + `importNpmLock`) and engine (`cargoRoot = "engine"`, `src` = the whole repo) both build (**tested**). The Arch PKGBUILD's patches and launcher still need porting.
+  - **qbittorrent-tui** 0.1.6: `buildGoModule`, `vendorHash = "sha256-S8ZOHJ+tVLLHFRllZ0iOTOiwuOVe4IL6wAfV10Olatc="` (**tested**, builds). The web UI covers it, and celes does without.
+  - **Helium**: `appimageTools.wrapType2` (**tested** to `--version`). nixpkgs #498572 is open.
+- Dropped for lack of use: CurseForge (last data 2026-06-17; Prism installs CurseForge packs) and both anime launchers (last data 2025-03 and 2024-10), with their host blocks.
 - Dropped: the Minecraft launcher (Prism instead), Quake II RTX (needs OpenSSL 1.1, removed from nixpkgs), Windows 11 fonts (`corefonts` and `vista-fonts` cover part), the Brother driver (the printer advertises AirPrint; print a page), and everything that only serves Hyprland or pacman.
 - Lutris: set `gpu` to Auto, drop `WINE_MONO_CACHE_DIR`.
 
