@@ -665,8 +665,10 @@ in
       window-rule {
           match app-id="^[Bb]itwarden$"
           open-floating true
-          default-column-width { fixed 1000; }
-          default-window-height { fixed 800; }
+          // Smaller than liquidark's 1000x800, which hid the whole 66% column
+          // (923x831) behind it. Keep under that.
+          default-column-width { fixed 760; }
+          default-window-height { fixed 640; }
       }
 
       // Mod+M's own class: matching the title would depend on when it arrives.
