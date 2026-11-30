@@ -84,11 +84,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795886959,
-        "narHash": "sha256-Ey+ozj01DgGdkleUHb/m0+pEyonI0j6F7T81vNIatEo=",
+        "lastModified": 1795998409,
+        "narHash": "sha256-AcKrAXYCJd9MYlPX3QYLrcHjAC5slmfq+ZVxA3rK1v0=",
         "owner": "bcrescimanno",
         "repo": "dotfiles",
-        "rev": "abe7ae75c32895d20ed5cea74c9699478b13df9a",
+        "rev": "f56b9f3b7be1db313f5fa03444d328f005b15eb0",
         "type": "github"
       },
       "original": {
