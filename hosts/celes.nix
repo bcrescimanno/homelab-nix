@@ -29,6 +29,14 @@
 
 let
   konveyor = pkgs.callPackage ../pkgs/konveyor.nix { };
+
+  # Keyboard colours: see "Keyboard night mode". Night is day scaled down, so
+  # the hue stays the same; kbdNightPercent is the knob for how dark.
+  kbdDay = { r = 165; g = 110; b = 255; };
+  kbdNightPercent = 25;
+  kbdNight = lib.mapAttrs (_: v: v * kbdNightPercent / 100) kbdDay;
+  kbdHex = c: lib.concatMapStrings
+    (v: lib.fixedWidthString 2 "0" (lib.toHexString v)) [ c.r c.g c.b ];
 in
 {
   # ---------------------------------------------------------------------------
@@ -302,7 +310,7 @@ in
               Static: (
                   mode: Static,
                   zone: r#None,
-                  colour1: (r: 165, g: 110, b: 255),
+                  colour1: (r: ${toString kbdDay.r}, g: ${toString kbdDay.g}, b: ${toString kbdDay.b}),
                   colour2: (r: 0, g: 0, b: 0),
                   speed: Med,
                   direction: Right,
@@ -655,6 +663,33 @@ in
           ${pkgs.coreutils}/bin/mkdir -p "''${stamp%/*}"
           echo ${./celes-panel.js} > "$stamp"
         '';
+      };
+      Install.WantedBy = [ "plasma-workspace.target" ];
+    };
+
+    # Keyboard night mode: a dark version of the lavender while the built-in
+    # screen is at 25% or below. The level comes from PowerDevil over D-Bus, not
+    # /sys/class/backlight, which stays at maximum: KWin dims this OLED itself.
+    # Idle dimming does not count (KWin applies it separately from the level).
+    # The script only swaps between these two colours, so a colour or effect
+    # picked in rog-control-center stays until the service next starts.
+    systemd.user.services.kbd-night = {
+      Unit = {
+        Description = "Darken the keyboard colour when the screen is dim";
+        After = [ "plasma-powerdevil.service" ];
+        PartOf = [ "graphical-session.target" ];
+      };
+      Service = {
+        Environment = [ "GI_TYPELIB_PATH=${lib.getLib pkgs.glib}/lib/girepository-1.0" ];
+        ExecStart = lib.concatStringsSep " " [
+          "${pkgs.python3.withPackages (p: [ p.pygobject3 ])}/bin/python3"
+          "${./celes-kbd-night.py}"
+          "25"
+          (kbdHex kbdDay)
+          (kbdHex kbdNight)
+        ];
+        Restart = "on-failure";
+        RestartSec = 5;
       };
       Install.WantedBy = [ "plasma-workspace.target" ];
     };
