@@ -428,6 +428,19 @@ in
     cursorSize[$i]=24
   '';
 
+  # Bitwarden comes to the front for every unlock and SSH-agent approval. KWin's
+  # focus stealing prevention can refuse that; off (0, forced = 2) for it alone.
+  # Rules made in System Settings go to ~/.config/kwinrulesrc, beside this one.
+  # How it opens (floating, centered) is Konveyor's: nix.kdl below.
+  environment.etc."xdg/kwinrulesrc".text = ''
+    [celes-bitwarden]
+    Description=Bitwarden may come to the front
+    wmclass=^[Bb]itwarden$
+    wmclassmatch=3
+    fsplevel=0
+    fsplevelrule=2
+  '';
+
   programs.firefox.enable = true;
   # Tridactyl reads its rc and theme (dotfiles) only through a native messenger.
   # Without one it runs with defaults and says nothing. liquidark's was
@@ -610,6 +623,51 @@ in
           }
       }
 
+      // Window rules from liquidark's Hyprland (dotfiles .config/hypr/rules),
+      // sized for the panel's 1440x900. Floating windows open centered, above
+      // the row. Read only when a window opens: a title that arrives later is
+      // too late. Later rules win, so these override config.kdl's for Steam.
+      window-rule {
+          match app-id="^[Bb]itwarden$"
+          open-floating true
+          default-column-width { fixed 1000; }
+          default-window-height { fixed 800; }
+      }
+
+      // Mod+M's own class: matching the title would depend on when it arrives.
+      window-rule {
+          match app-id=r#"^com\.mitchellh\.ghostty\.rmpc$"#
+          open-floating true
+          default-column-width { fixed 1100; }
+          default-window-height { fixed 750; }
+      }
+
+      window-rule {
+          match app-id="^steam$"
+          open-floating true
+      }
+
+      window-rule {
+          match app-id="^steam$" title="^Steam$"
+          open-floating true
+          default-column-width { fixed 1200; }
+          default-window-height { fixed 750; }
+      }
+
+      window-rule {
+          match app-id="^steam$" title="^Friends List$"
+          open-floating true
+          default-column-width { fixed 460; }
+          default-window-height { fixed 750; }
+      }
+
+      window-rule {
+          match app-id=r#"^net\.lutris\.Lutris$"#
+          open-floating true
+          default-column-width { fixed 1200; }
+          default-window-height { fixed 750; }
+      }
+
       // Same keys as liquidark's Hyprland (dotfiles .config/hypr/hyprland.lua).
       // A bind here replaces config.kdl's only when spelled the same (Mod, not
       // Super), and the settings page cannot change these. Konveyor takes keys
@@ -617,7 +675,7 @@ in
       binds {
           Mod+Return { spawn "ghostty"; }
           Mod+B hotkey-overlay-title="Firefox" { spawn "firefox"; }
-          Mod+M hotkey-overlay-title="Music" { spawn "ghostty --title=rmpc -e rmpc"; }
+          Mod+M hotkey-overlay-title="Music" { spawn "ghostty --class=com.mitchellh.ghostty.rmpc --title=rmpc -e rmpc"; }
           Mod+Space hotkey-overlay-title="KRunner" { spawn "krunner"; }
           Mod+F { toggle-window-floating; } // fullscreen: Mod+Shift+F
 
