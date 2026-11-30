@@ -264,8 +264,8 @@ in
           armoury_settings: {},
       )
     '';
-    # Keyboard: single-zone, static lavender, bluer than on screen (the LEDs wash out). Brightness here is the boot default;
-    # Plasma's keyboard-backlight control changes it live.
+    # Keyboard: single-zone, static lavender, bluer than on screen (the LEDs wash out). Brightness here is the boot
+    # default; Plasma then sets it per power source (xdg/powerdevilrc) and changes it live.
     auraConfigs."19b6".text = ''
       (
           config_name: "aura_19b6.ron",
@@ -447,6 +447,24 @@ in
   environment.etc."xdg/kwinrc".text = ''
     [org.kde.kdecoration2]
     ButtonsOnRight[$i]=H
+  '';
+
+  # Keyboard backlight: low on battery, medium on AC, applied when the power source
+  # changes and at login. Of three levels, 33 % rounds to 1 and 67 % to 2. Idle at the
+  # desktop draws 9.4 W with it on medium, 8.0 W on low, 6.7 W off (2026-11-29).
+  # Defaults only: System Settings → Power Management writes ~/.config over them.
+  environment.etc."xdg/powerdevilrc".text = ''
+    [AC][Keyboard]
+    UseProfileSpecificKeyboardBrightness=true
+    KeyboardBrightness=67
+
+    [Battery][Keyboard]
+    UseProfileSpecificKeyboardBrightness=true
+    KeyboardBrightness=33
+
+    [LowBattery][Keyboard]
+    UseProfileSpecificKeyboardBrightness=true
+    KeyboardBrightness=33
   '';
 
   # Home Manager's .zshrc runs compinit. With /etc/zshrc running it too, the two
