@@ -675,7 +675,9 @@ in
       binds {
           Mod+Return { spawn "ghostty"; }
           Mod+B hotkey-overlay-title="Firefox" { spawn "firefox"; }
-          Mod+M hotkey-overlay-title="Music" { spawn "ghostty --class=com.mitchellh.ghostty.rmpc --title=rmpc -e rmpc"; }
+          // No window-width/height: Ghostty applies the config's just after
+          // opening, undoing the rmpc rule's size and leaving it off-center.
+          Mod+M hotkey-overlay-title="Music" { spawn "ghostty --class=com.mitchellh.ghostty.rmpc --title=rmpc --window-width=0 --window-height=0 -e rmpc"; }
           Mod+Space hotkey-overlay-title="KRunner" { spawn "krunner"; }
           Mod+F { toggle-window-floating; } // fullscreen: Mod+Shift+F
 
