@@ -127,13 +127,15 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
         hash = stagingHash;
       } // { inherit version; inherit (old.staging) disabledPatchsets; };
     };
+    bumped = base.override (old: {
+      callPackage = fn: args:
+        let r = old.callPackage fn args;
+        in if builtins.isPath fn && baseNameOf fn == "sources.nix" then r // { unstable = bump r.unstable; } else r;
+    });
   in
   if lib.versionAtLeast base.version version then base
-  else base.override (old: {
-    callPackage = fn: args:
-      let r = old.callPackage fn args;
-      in if builtins.isPath fn && baseNameOf fn == "sources.nix" then r // { unstable = bump r.unstable; } else r;
-  })
+  # nixpkgs moved its Wine files: without this the bump would silently not happen.
+  else assert lib.assertMsg (bumped.version == version) "wine-staging override no longer applies"; bumped
   ```
   - Copy the EAC prefix, don't share it with Arch. It was last updated by 11.19 (an earlier draft wrongly said 11.22).
   - Return of Reckoning is the one Lutris game set to the `system` Wine. Give it a GE-Proton runner.
