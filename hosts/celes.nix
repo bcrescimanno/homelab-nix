@@ -264,7 +264,7 @@ in
           armoury_settings: {},
       )
     '';
-    # Keyboard: single-zone, static red. Brightness here is the boot default;
+    # Keyboard: single-zone, static lavender, bluer than on screen (the LEDs wash out). Brightness here is the boot default;
     # Plasma's keyboard-backlight control changes it live.
     auraConfigs."19b6".text = ''
       (
@@ -275,7 +275,7 @@ in
               Static: (
                   mode: Static,
                   zone: r#None,
-                  colour1: (r: 166, g: 0, b: 0),
+                  colour1: (r: 165, g: 110, b: 255),
                   colour2: (r: 0, g: 0, b: 0),
                   speed: Med,
                   direction: Right,
@@ -300,7 +300,7 @@ in
           enabled: true,
           brightness: 255,
           display_interval: 0,
-          display_mode: Bounce,
+          display_mode: Flow,
           show_on_boot: true,
           show_on_shutdown: true,
           show_on_sleep: true,
@@ -441,6 +441,19 @@ in
     fsplevelrule=2
   '';
 
+  # No minimize, maximize or close button; H keeps the help button of dialogs
+  # that have one. Plasma's GTK sync passes the layout on to GTK apps and Firefox.
+  # Apps that draw their own buttons (Steam) ignore it.
+  environment.etc."xdg/kwinrc".text = ''
+    [org.kde.kdecoration2]
+    ButtonsOnRight[$i]=H
+  '';
+
+  # Home Manager's .zshrc runs compinit. With /etc/zshrc running it too, the two
+  # see different fpaths and each rewrites the other's ~/.zcompdump, in every
+  # shell: about 3 s to a login prompt, 0.1 s without (2026-11-29).
+  programs.zsh.enableGlobalCompInit = false;
+
   programs.firefox.enable = true;
   # Tridactyl reads its rc and theme (dotfiles) only through a native messenger.
   # Without one it runs with defaults and says nothing. liquidark's was
@@ -567,7 +580,11 @@ in
     # The panel runs at 200%, where the shared 13pt (dotfiles terminal.nix) is
     # too large. Appended, because Ghostty takes the last font-size. One size
     # serves every screen, so text is smaller on an external at a lower scale.
-    home.file.".config/ghostty/config".text = lib.mkAfter "font-size = 11";
+    # No decoration at all: no titlebar from KWin or from GTK.
+    home.file.".config/ghostty/config".text = lib.mkAfter ''
+      font-size = 11
+      window-decoration = none
+    '';
 
     # The panel. Plasma rewrites its own layout file, so Nix owns a script that
     # plasmashell runs, not the file. It runs once per version of the script:
