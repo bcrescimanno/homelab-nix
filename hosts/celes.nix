@@ -298,9 +298,9 @@ in
     text = ''
       (
           enabled: true,
-          brightness: 255,
-          display_interval: 0,
-          display_mode: Flow,
+          brightness: 128,
+          display_interval: 3,
+          display_mode: Flux,
           show_on_boot: true,
           show_on_shutdown: true,
           show_on_sleep: true,
