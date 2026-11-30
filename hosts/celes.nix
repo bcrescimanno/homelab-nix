@@ -429,6 +429,11 @@ in
   '';
 
   programs.firefox.enable = true;
+  # Tridactyl reads its rc and theme (dotfiles) only through a native messenger.
+  # Without one it runs with defaults and says nothing. liquidark's was
+  # installed by hand in ~/.local/share/tridactyl. Toolbar layout is shared
+  # through Firefox Sync: dotfiles home/firefox.nix.
+  programs.firefox.nativeMessagingHosts.packages = [ pkgs.tridactyl-native ];
   programs.gamemode.enable = true;
 
   # Steam itself, the native module (FHS runtime, 32-bit libs, controller udev
