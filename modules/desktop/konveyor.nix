@@ -8,6 +8,17 @@ let
   konveyor = pkgs.callPackage ../../pkgs/konveyor.nix { };
   inherit (config) desktop;
   host = config.networking.hostName;
+
+  # Checked together with the shipped config, as it is used: a mistake in either
+  # file fails the build, and so the PR.
+  nixKdl = pkgs.runCommandLocal "nix.kdl" { } ''
+    cat ${desktop.konveyorConfig} ${./konveyor-keys.kdl} > nix.kdl
+    cp ${konveyor}/share/konveyor/default-config.kdl config.kdl
+    chmod +w config.kdl
+    echo 'include "nix.kdl"' >> config.kdl
+    HOME=$PWD QT_QPA_PLATFORM=offscreen ${konveyor}/bin/konveyor validate -c config.kdl
+    cp nix.kdl $out
+  '';
 in
 {
   environment.systemPackages = [
@@ -22,8 +33,7 @@ in
     # Nix owns only this include. Being last, it wins over the same keys in
     # config.kdl's `layout`. Every other setting stays the settings page's.
     # Applies live when the file changes; windows already open keep their width.
-    xdg.configFile."konveyor/nix.kdl".text =
-      builtins.readFile desktop.konveyorConfig + builtins.readFile ./konveyor-keys.kdl;
+    xdg.configFile."konveyor/nix.kdl".source = nixKdl;
 
     # Append the include once. `optional`, so rolling back to a generation
     # without nix.kdl is not a config error. Without a config.kdl yet, start

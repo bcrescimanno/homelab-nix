@@ -279,6 +279,14 @@
       # read as a default, and a default that silently means "not flaky" is the
       # failure mode this whole module exists to avoid.
       overlayWorkarounds = {
+        # Not an overlay: pkgs/wine-staging.nix, used by liquidark.
+        wine-staging-11-23 = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.wineWow64Packages.staging.version "11.23";
+          note = "nixpkgs' 11.21 can't read liquidark's CD drives; droppable (delete pkgs/wine-staging.nix) once nixpkgs has 11.23";
+        };
         glances = {
           arch = "aarch64";
           flaky = false;
@@ -521,6 +529,27 @@
           ./modules/laptop-update.nix
           ./modules/desktop
           ./hosts/celes.nix
+        ];
+        specialArgs = { inherit inputs r2AccountId brianSshKey; };
+      };
+
+      # Brian's desktop, on trial beside Arch. See hosts/liquidark.nix.
+      liquidark = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          sops-nix.nixosModules.sops
+          home-manager.nixosModules.home-manager
+          {
+            nixpkgs.overlays = commonOverlays;
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "backup";
+          }
+          ./modules/base.nix
+          ./modules/desktop
+          ./modules/desktop-update.nix
+          ./hosts/liquidark.nix
         ];
         specialArgs = { inherit inputs r2AccountId brianSshKey; };
       };

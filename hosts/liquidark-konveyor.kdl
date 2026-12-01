@@ -1,0 +1,55 @@
+// Layout and window rules for 5120x2160 at 100%. Sizes are the ones the Hyprland
+// rules used (dotfiles .config/hypr/rules). Floating windows open centered.
+// Rules are read only when a window opens, and later rules win.
+//
+// Widths are set here and not in a monitor-profile: this screen already matches
+// config.kdl's "ultrawide" profile, and only the first match counts. That one
+// sets just the presets Mod+R cycles through (25, 50, 75, 100%).
+layout {
+    center-focused-column "always"
+    default-column-width { proportion 0.32; } // Hyprland's scrolling.column_width
+    // Keeps the panel floating: see hosts/celes-konveyor.kdl.
+    struts { top 1; }
+}
+
+window-rule {
+    match app-id="^[Bb]itwarden$"
+    open-floating true
+    default-column-width { fixed 1000; }
+    default-window-height { fixed 800; }
+}
+
+// Mod+M's own class: matching the title would depend on when it arrives.
+window-rule {
+    match app-id=r#"^com\.mitchellh\.ghostty\.rmpc$"#
+    open-floating true
+    default-column-width { fixed 1200; }
+    default-window-height { fixed 900; }
+}
+
+window-rule {
+    match app-id="^steam$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="^steam$" title="^Steam$"
+    open-floating true
+    default-column-width { fixed 2000; }
+    default-window-height { fixed 1400; }
+}
+
+window-rule {
+    match app-id="^steam$" title="^Friends List$"
+    open-floating true
+    default-column-width { fixed 460; }
+    default-window-height { fixed 800; }
+}
+
+window-rule {
+    match app-id=r#"^net\.lutris\.Lutris$"#
+    open-floating true
+    default-column-width { fixed 2000; }
+    default-window-height { fixed 1400; }
+}
+
