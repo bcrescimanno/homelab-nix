@@ -22,7 +22,7 @@ What this will **not** fix: liquidark's GPU losses (Xid 154, five between 2026-0
 
 ## 1. Before either path
 
-- [ ] **Back up what exists only on liquidark**: uncommitted and unpushed work in `~/code` (check every repo, including those with no remote), packaging work kept in clones of other people's repos, `~/maple-bisect`, `~/wine-bug-60527`, the custom Protons, the EAC prefix, Lutris and Firefox profiles, and the key material in `~`. There is no scheduled backup.
+- [ ] **Back up what exists only on liquidark.** The list is kept out of this public repo.
 - [ ] **Write down a baseline** from the current setup, so the trial is compared with numbers and not impressions: resumes, Xids, flip timeouts and hard resets per week.
   ```bash
   journalctl -t kernel --since -14d -o short-iso -g 'PM: suspend exit|NVRM: Xid|Flip event timeout' | cat
@@ -87,9 +87,9 @@ Not recommended: a **fresh Arch install on the 9100 PRO**. It gets A's clean sta
   - Carried over because they are features: the Home Assistant monitor sync (it hardcodes `/usr/bin/nm-online`), mpd, the SM7B source, the NFS media mount, the `sg` module, the SuperDrive udev rule (hardcodes `/usr/bin/sg_raw`), `cdrom` and `audio` groups, `programs.nix-ld`, `hardware.keyboard.qmk`.
   - **Not** carried over: the greeter audio drop-ins, `disable-suspension.conf`, `snd_hda_intel power_save=0`, every script in `.config/bin`, and the world-writable hidraw rule.
 - [ ] A dotfiles machine file for NixOS without `arch.nix`, `wayland.nix` or `greeter.nix`, and without the qbt-tui activation (dropped).
-- [ ] Secrets: `secrets/liquidark.yaml` with a new host key and all three recipients. The admin key is a separate key and stays in `~`.
+- [ ] Secrets: `secrets/liquidark.yaml` with a new host key and all three recipients.
 - [ ] Decide:
-  - [ ] **Passwordless sudo.** `base.nix` enables it. liquidark asks for a password today and holds the admin key.
+  - [ ] **Passwordless sudo.** `base.nix` enables it. liquidark asks for a password today.
   - [ ] **Tailscale.** `base.nix` enrolls every host under `tag:homelab`. liquidark isn't on it now.
   - [ ] **Updates.** `base.nix` upgrades nightly and *switches*. Use `modules/laptop-update.nix` (stages for the next boot), which needs a look for celes-only assumptions.
   - [ ] **CI.** Building liquidark on every PR keeps a broken Konveyor off `main`, and adds a second desktop whose failure blocks every host. celes already does this with the same Konveyor, so it may be enough.
@@ -186,24 +186,12 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
 - [ ] Copy Arch's `/etc/ssh/ssh_host_*` so the host key doesn't change. Same MAC, so it keeps its address.
 - [ ] Copy into the new `~` (below), after the first Home Manager activation.
 
-**The home directory.** A new one; Arch's is mounted read-only for the copy and never shared. Sizes from 2026-11-30. About 20 GB, if the "decide" row is left behind.
+**The home directory.** A new one; Arch's is mounted read-only for the copy and never shared, except `~/Games`, which both mount by UUID. Home Manager recreates configuration (dotfiles #18), personal data and app state are copied, and anything that can be downloaded again is. The list itself is kept out of this public repo.
 
-| | What |
-|---|---|
-| Home Manager | Everything in dotfiles, including git identity, default apps, folders, the Music link, Tridactyl's messenger, the EAC entry and the Qsynth scripts (dotfiles #18). On NixOS also add `pkgs.qsynth` |
-| Share | `~/Games`, by UUID |
-| Copy | Documents, Pictures, Videos, Downloads (not `nixos-iso`), `~/code` (`no-intro-cleaner`, `plans` and `ansible` have no remote), `~/.mozilla` with Firefox closed, sops age key, `known_hosts`, `.claude` and `.claude.json`, Bitwarden, `~/.local/share/{eac,diasurgical,PrismLauncher,icons/hicolor}`, Picard, beets `library.db`, Qsynth and BambuStudio settings, app credentials that are awkward to recreate |
-| Steam | `userdata`, `config`, `steamapps/compatdata` (1.3 GB) |
-| Lutris | `games/`, `pga.db`, artwork, settings. Reinstall `wine-ge-8-26` and `GE-Proton11-5`, which games name |
-| Leave | Caches, Trash, `maple-*` Proton builds (can't be downloaded again; they stay on Arch), umu, Go, Cargo, npm, containers, Helium, anime launchers, Alacritty, `.gnupg` (no private keys), `*.backup`, `~/.gitconfig`, Hyprland, GNOME and COSMIC settings, systemd user units, anything linking into `/nix/store` |
-| Decide | `Videos/THE_MATRIX` (21 GB, to erebor?), CurseForge and Modrinth (check for worlds), the Apple Music web app |
-
-- `users.users.brian.uid = 1000`; copy with `--chown=brian:users`.
-- Firefox: in the copied `profiles.ini`, move `Default=1` to `eiru80di.default-release`. nixpkgs sets `MOZ_LEGACY_PROFILES`, which ignores the per-install default; today's `Default=1` is an empty profile.
-- The Qsynth SoundFont is in `~/Downloads`. Move it somewhere permanent and update Qsynth's setting.
+- `users.users.brian.uid = 1000`; copy with `--chown=brian:users`, leaving out links into `/nix/store` and `*.backup` files.
+- Firefox: nixpkgs sets `MOZ_LEGACY_PROFILES`, which ignores the per-install default, so check which profile `Default=1` names in the copied `profiles.ini`.
 - `~/Music` must not be a real directory, or activation fails.
 - `~/Games` prefixes are shared, so a newer Wine or Proton upgrades them for Arch too. Make the empty mount point immutable, so Steam can't install onto `/`.
-- liquidark has no scheduled backup. Arch's disk is the second copy until there is one.
 
 ### 4.4 Trial
 
