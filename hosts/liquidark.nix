@@ -18,6 +18,7 @@ in
   # ---------------------------------------------------------------------------
   # The 9100 PRO, by id and nothing else: the two disks swap nvme numbers between
   # boots, and the other one holds Arch and Games.
+  disko.rootMountPoint = "/mnt/nixos"; # installed from Arch, which uses /mnt
   disko.devices.disk.main = {
     type = "disk";
     device = "/dev/disk/by-id/nvme-Samsung_SSD_9100_PRO_2TB_S7YCNJ0Y203356N";
