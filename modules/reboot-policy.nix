@@ -30,6 +30,12 @@
 # matters at the next boot, and modprobe resolves modules from
 # /run/booted-system, so neither leaves the RUNNING system stale.
 #
+# terra sets homelab.reboot.wide, which adds NVIDIA, systemd, firmware and
+# kernel parameters. A switch replaces the NVIDIA libraries under the module
+# that is still loaded, and nothing that renders starts until a reboot (celes,
+# 2026-11-28). Of terra's 29 lock updates from 2026-10-10 to 11-30, 8 changed
+# the kernel, and no other update changed any of these: so far, no extra reboots.
+#
 # -----------------------------------------------------------------------------
 # WHY THE PIS ARE NOTIFY-ONLY
 #
@@ -87,12 +93,30 @@ let
 
   kernelVersion = path: ''$(${coreutils}/basename "$(${coreutils}/readlink -f ${path}/kernel-modules/lib/modules/*)")'';
 
+  # What a reboot would change. Compared as a whole, and recorded as what a
+  # reboot was for.
+  identity = path:
+    if cfg.wide then
+      ''$({ for p in kernel systemd firmware; do ${coreutils}/readlink -f ${path}/$p; done
+        ${coreutils}/cat ${path}/kernel-params
+        ${config.nix.package}/bin/nix-store -qR ${path}/ | ${pkgs.gnugrep}/bin/grep -E -- '-nvidia-(x11|open)-' | ${coreutils}/sort
+      } | ${coreutils}/sha256sum | ${coreutils}/cut -d' ' -f1)''
+    else
+      ''$(${coreutils}/readlink -f ${path}/kernel)'';
+
+  # Why, when the kernel is not it.
+  reason = lib.optionalString cfg.wide ''
+    if [[ "$RUNNING" == "$WANTED" ]]; then
+      WANTED="$WANTED with other boot-time changes (kernel build, NVIDIA, systemd, firmware or parameters)"
+    fi
+  '';
+
   checkScript = pkgs.writeShellScript "homelab-reboot-check" ''
     set -uo pipefail
     ${notify}
 
-    BOOTED=$(${coreutils}/readlink -f /run/booted-system/kernel)
-    CURRENT=$(${coreutils}/readlink -f /run/current-system/kernel)
+    BOOTED=${identity "/run/booted-system"}
+    CURRENT=${identity "/run/current-system"}
     RUNNING=${kernelVersion "/run/booted-system"}
     WANTED=${kernelVersion "/run/current-system"}
 
@@ -102,7 +126,7 @@ let
       exit 0
     fi
 
-    echo "reboot needed: running $RUNNING, installed $WANTED"
+    ${reason}echo "reboot needed: running $RUNNING, installed $WANTED"
 
     ${if !cfg.auto then ''
       notify 3 arrows_counterclockwise "Reboot pending" \
@@ -171,7 +195,7 @@ let
     [[ -f ${attemptFile} ]] || exit 0
 
     WANTED_PATH=$(< ${attemptFile})
-    BOOTED=$(${coreutils}/readlink -f /run/booted-system/kernel)
+    BOOTED=${identity "/run/booted-system"}
     RUNNING=$(${coreutils}/uname -r)
 
     if [[ "$BOOTED" != "$WANTED_PATH" ]]; then
@@ -214,6 +238,14 @@ in
       description = ''
         Reboot automatically after a clean nightly upgrade that installed a new
         kernel. When false the host only sends a nightly "reboot pending" push.
+      '';
+    };
+    wide = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Also count a changed NVIDIA driver, systemd, firmware or kernel
+        parameters as needing a reboot, not only the kernel.
       '';
     };
     window = {

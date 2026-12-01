@@ -643,6 +643,8 @@ in
   # would never pick a kernel up. Nobody is on a living-room console at 05:30,
   # and Gaming Mode autostarts again on the way back up.
   homelab.reboot.auto = true;
+  # Also for NVIDIA, systemd, firmware and kernel parameters (reboot-policy.nix).
+  homelab.reboot.wide = true;
 
   # ---------------------------------------------------------------------------
   # SOPS Secrets
