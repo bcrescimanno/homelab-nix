@@ -476,6 +476,7 @@
           }
           ./modules/base.nix
           ./modules/laptop-update.nix
+          ./modules/desktop
           ./hosts/celes.nix
         ];
         specialArgs = { inherit inputs r2AccountId brianSshKey; };
