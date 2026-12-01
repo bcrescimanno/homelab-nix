@@ -1,18 +1,15 @@
 // Layout and window rules for 5120x2160 at 100%. Sizes are the ones the Hyprland
 // rules used (dotfiles .config/hypr/rules). Floating windows open centered.
 // Rules are read only when a window opens, and later rules win.
+//
+// Widths are set here and not in a monitor-profile: this screen already matches
+// config.kdl's "ultrawide" profile, and only the first match counts. That one
+// sets just the presets Mod+R cycles through (25, 50, 75, 100%).
 layout {
     center-focused-column "always"
-}
-
-monitor-profile "liquidark" {
-    match name="^HDMI-A-[0-9]+$"
-    layout {
-        default-column-width { proportion 0.5; }
-        preset-column-widths { proportion 0.25; proportion 0.33; proportion 0.5; proportion 0.66; proportion 1.0; }
-        // Keeps the panel floating: see hosts/celes-konveyor.kdl.
-        struts { top 1; }
-    }
+    default-column-width { proportion 0.32; } // Hyprland's scrolling.column_width
+    // Keeps the panel floating: see hosts/celes-konveyor.kdl.
+    struts { top 1; }
 }
 
 window-rule {

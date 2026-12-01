@@ -96,8 +96,6 @@ in
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="block", KERNEL=="sr[0-9]*", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="1500", RUN+="${pkgs.sg3_utils}/bin/sg_raw /dev/%k EA 00 00 00 00 00 01"
   '';
-  hardware.keyboard.qmk.enable = true; # VIA
-  services.ratbagd.enable = true; # Piper
 
   # The Scarlett's mixer and routing. Audio itself is the kernel driver's.
   services.udev.packages = [ fcp-support ];
@@ -125,7 +123,6 @@ in
     flac
     gh
     gimp
-    halloy
     innoextract
     lame
     makemkv
@@ -134,17 +131,14 @@ in
     mkvtoolnix
     nodejs
     picard
-    piper
     prismlauncher
     protontricks
     rclone
     sg3_utils
     sops
     umu-launcher
-    via
     winetricks
     wowup-cf
-    zoom-us
   ]);
   programs.nix-ld.enable = true;
   programs.gamescope.enable = true;
