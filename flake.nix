@@ -195,8 +195,40 @@
         ];
       };
 
+      # aiohomeconnect (Home Assistant's `home_connect` integration) is held at
+      # the version HA 2026.11 pins. nixpkgs bumped the library to 0.41.0 (its
+      # PR #583502) while HA stayed on 2026.11.x, which wants ==0.39.1. 0.41.0's
+      # event stream yields None once connected; HA 2026.11's listener reads
+      # `.ha_id` off it, the task dies with an AttributeError at startup, and no
+      # Home Connect push update arrives until the next restart, where it dies
+      # again. Entities still load and look healthy, so it failed silently from
+      # 2026-11-11 to 2026-11-30, taking the pizza preheat ping with it.
+      #
+      # HA 2026.12 handles the None and wants aiohomeconnect 0.43, so holding
+      # the old version there would break it the other way round. Hence the
+      # version guard: the overlay switches ITSELF off at 2026.12 and the lock
+      # bump that brings it needs no change here. Delete it once it is off.
+      homeConnectPinOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            aiohomeconnect =
+              if prev.lib.versionOlder prev.home-assistant.version "2026.12"
+              then pyPrev.aiohomeconnect.overridePythonAttrs (old: {
+                version = "0.39.1";
+                src = final.fetchFromGitHub {
+                  owner = "MartinHjelmare";
+                  repo = "aiohomeconnect";
+                  tag = "v0.39.1";
+                  hash = "sha256-RvbCWZX51K5+5HNPjcQBGiq7Lwo3ng3+UFOECATjIK4=";
+                };
+              })
+              else pyPrev.aiohomeconnect;
+          })
+        ];
+      };
+
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -282,6 +314,17 @@
             !(builtins.any (d: (d.pname or "") == "fastmcp") py.pylitterbot.propagatedBuildInputs)
             || !(py.fastmcp-slim.meta.broken or false);
           note = "nixpkgs lists fastmcp as a core pylitterbot dep (upstream: optional `mcp` extra); fastmcp-slim is meta.broken with mcp >= 2, which broke rivendell eval on lock PR #989";
+        };
+        # Eval probe: the unpatched package builds fine, it is just the wrong
+        # version for this HA. The second arm covers nixpkgs downgrading it.
+        home-connect-pin = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs:
+            pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12"
+            || pkgs.lib.versionOlder pkgs.python3Packages.aiohomeconnect.version "0.41";
+          note = "aiohomeconnect 0.41 yields None on connect and kills HA 2026.11's Home Connect listener; HA 2026.12 handles it (the overlay is already inert there)";
         };
       };
 
