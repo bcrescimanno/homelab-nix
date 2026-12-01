@@ -26,7 +26,7 @@ in
       type = "gpt";
       partitions = {
         boot = {
-          size = "1G";
+          size = "2G"; # about 48 MB per kernel and initrd; hard to grow later
           type = "EF00";
           content = {
             type = "filesystem";
@@ -40,6 +40,7 @@ in
           content = {
             type = "filesystem";
             format = "ext4";
+            extraArgs = [ "-m" "1" ]; # the default 5% reserve is 93 GB here
             mountpoint = "/";
           };
         };
