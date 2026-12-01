@@ -1,0 +1,191 @@
+# hosts/liquidark.nix — Brian's desktop: Ryzen 7 9800X3D, RTX 5090, LG TV at
+# 5120x2160@165 over HDMI. Plasma + Konveyor from modules/desktop, on trial
+# beside the Arch install on the other disk.
+#
+# No workaround comes over from Arch. One is added only when the problem recurs
+# and the fix is shown to work with it and without it.
+{ config, lib, pkgs, inputs, ... }:
+
+let
+  fcp-support = pkgs.callPackage ../pkgs/fcp-support.nix { };
+  wine = pkgs.callPackage ../pkgs/wine-staging.nix { };
+in
+{
+  networking.hostName = "liquidark";
+
+  # ---------------------------------------------------------------------------
+  # Disks
+  # ---------------------------------------------------------------------------
+  # The 9100 PRO, by id and nothing else: the two disks swap nvme numbers between
+  # boots, and the other one holds Arch and Games.
+  disko.devices.disk.main = {
+    type = "disk";
+    device = "/dev/disk/by-id/nvme-Samsung_SSD_9100_PRO_2TB_S7YCNJ0Y203356N";
+    content = {
+      type = "gpt";
+      partitions = {
+        boot = {
+          size = "1G";
+          type = "EF00";
+          content = {
+            type = "filesystem";
+            format = "vfat";
+            mountpoint = "/boot";
+            mountOptions = [ "umask=0077" ];
+          };
+        };
+        root = {
+          size = "100%";
+          content = {
+            type = "filesystem";
+            format = "ext4";
+            mountpoint = "/";
+          };
+        };
+      };
+    };
+  };
+
+  # Shared with Arch, on its disk. Not in disko, so disko can never format it.
+  fileSystems."/home/brian/Games" = {
+    device = "/dev/disk/by-uuid/8923dc4d-3ecc-4c30-8bf6-ab878581bb8f";
+    fsType = "ext4";
+    options = [ "nofail" "x-systemd.device-timeout=10s" ];
+  };
+
+  fileSystems."/mnt/erebor/media" = {
+    device = "10.0.1.21:/var/nfs/shared/media";
+    fsType = "nfs";
+    options = [ "_netdev" "nofail" "soft" "timeo=30" "retrans=2" "x-systemd.automount" ];
+  };
+
+  # ---------------------------------------------------------------------------
+  # Hardware
+  # ---------------------------------------------------------------------------
+  boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "sd_mod" ];
+  boot.kernelModules = [ "kvm-amd" "sg" ]; # sg: EAC and MakeMKV
+  hardware.cpu.amd.updateMicrocode = true;
+  hardware.enableRedistributableFirmware = true;
+  services.xserver.videoDrivers = [ "nvidia" ];
+  boot.plymouth.extraConfig = "DeviceScale=1";
+
+  # As on Arch, so the trial measures the desktop and not these.
+  boot.kernelParams = [
+    "pcie_aspm=off"
+    "no_console_suspend"
+    "nvidia.NVreg_TemporaryFilePath=/var/tmp"
+  ];
+  boot.kernel.sysctl = {
+    "kernel.softlockup_panic" = 1;
+    "vm.swappiness" = 180;
+    "vm.watermark_boost_factor" = 0;
+    "vm.watermark_scale_factor" = 125;
+    "vm.page-cluster" = 0;
+  };
+  systemd.oomd = {
+    enableRootSlice = true;
+    enableUserSlices = true;
+    settings.OOM = {
+      SwapUsedLimit = "90%";
+      DefaultMemoryPressureLimit = "50%";
+      DefaultMemoryPressureDurationSec = "20s";
+    };
+  };
+
+  # Apple's SuperDrive stays asleep until it is sent this.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="block", KERNEL=="sr[0-9]*", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="1500", RUN+="${pkgs.sg3_utils}/bin/sg_raw /dev/%k EA 00 00 00 00 00 01"
+  '';
+  hardware.keyboard.qmk.enable = true; # VIA
+  services.ratbagd.enable = true; # Piper
+
+  # The Scarlett's mixer and routing. Audio itself is the kernel driver's.
+  services.udev.packages = [ fcp-support ];
+  systemd.packages = [ fcp-support ];
+
+  # ---------------------------------------------------------------------------
+  # Desktop — modules/desktop
+  # ---------------------------------------------------------------------------
+  desktop = {
+    panelScript = ./liquidark-panel.js;
+    konveyorConfig = ./liquidark-konveyor.kdl;
+  };
+
+  # Apps only this machine has. Shared ones: modules/desktop/apps.nix.
+  environment.systemPackages = [
+    fcp-support
+    wine
+  ] ++ (with pkgs; [
+    act
+    age
+    alsa-scarlett-gui
+    cameractrls
+    discord
+    ffmpeg
+    flac
+    gh
+    gimp
+    halloy
+    innoextract
+    lame
+    makemkv
+    mediainfo
+    mktorrent
+    mkvtoolnix
+    nodejs
+    picard
+    piper
+    prismlauncher
+    protontricks
+    rclone
+    sg3_utils
+    sops
+    umu-launcher
+    via
+    winetricks
+    wowup-cf
+    zoom-us
+  ]);
+  programs.nix-ld.enable = true;
+  programs.gamescope.enable = true;
+  programs.nh.enable = true;
+
+  services.printing.enable = true;
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+  };
+
+  # ---------------------------------------------------------------------------
+  # Login and network
+  # ---------------------------------------------------------------------------
+  sops.secrets.brian_password_hash.neededForUsers = true;
+  users.users.brian = {
+    uid = 1000; # owns ~/Games
+    hashedPasswordFile = config.sops.secrets.brian_password_hash.path;
+    extraGroups = [ "networkmanager" "audio" "cdrom" "gamemode" ];
+  };
+  security.sudo.wheelNeedsPassword = lib.mkForce true;
+
+  networking.networkmanager.enable = true;
+  homelab.tailscale.enable = false;
+
+  # ---------------------------------------------------------------------------
+  # Updates — modules/desktop-update.nix
+  # ---------------------------------------------------------------------------
+  # Both off until checked on this machine: suspend and resume by hand, and that
+  # the firmware boots this disk by default.
+  systemd.timers.homelab-upgrade.timerConfig.WakeSystem = lib.mkForce false;
+  homelab.desktopUpdate.autoReboot = false;
+
+  sops = {
+    defaultSopsFile = ../secrets/liquidark.yaml;
+    defaultSopsFormat = "yaml";
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+    secrets.attic_push_token = { };
+  };
+
+  home-manager.users.brian.imports = [ "${inputs.dotfiles}/machines/liquidark-nixos.nix" ];
+
+  system.stateVersion = "27.05";
+}

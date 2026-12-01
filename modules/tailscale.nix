@@ -100,87 +100,95 @@ let
   role = roles.${config.networking.hostName} or { routing = "none"; setFlags = [ ]; };
 in
 {
-  # The tailnet auth credential. This must be an OAuth CLIENT SECRET
-  # (tskey-client-…) with the auth_keys scope and tag:homelab, not a plain auth
-  # key: plain keys expire after 90 days at the outside, and a re-auth you have
-  # to remember is exactly the kind of drift this repo exists to avoid. The
-  # module appends the authKeyParameters below to it as a query string, which is
-  # the OAuth-key calling convention.
-  sops.secrets.tailscale_auth_key = {};
+  options.homelab.tailscale.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Join the tailnet. Every host does unless it says otherwise.";
+  };
 
-  services.tailscale = {
-    enable = true;
+  config = lib.mkIf config.homelab.tailscale.enable {
+    # The tailnet auth credential. This must be an OAuth CLIENT SECRET
+    # (tskey-client-…) with the auth_keys scope and tag:homelab, not a plain auth
+    # key: plain keys expire after 90 days at the outside, and a re-auth you have
+    # to remember is exactly the kind of drift this repo exists to avoid. The
+    # module appends the authKeyParameters below to it as a query string, which is
+    # the OAuth-key calling convention.
+    sops.secrets.tailscale_auth_key = {};
 
-    authKeyFile = config.sops.secrets.tailscale_auth_key.path;
-    authKeyParameters = {
-      # Join already approved — device approval is not on, and a host that
-      # enrols into a "pending" state looks identical to one that failed.
-      preauthorized = true;
-      # These are permanent members of the tailnet, not CI runners. An ephemeral
-      # node is garbage-collected when it goes offline, which would delete a Pi
-      # from the tailnet every time it rebooted.
-      ephemeral = false;
+    services.tailscale = {
+      enable = true;
+
+      authKeyFile = config.sops.secrets.tailscale_auth_key.path;
+      authKeyParameters = {
+        # Join already approved — device approval is not on, and a host that
+        # enrols into a "pending" state looks identical to one that failed.
+        preauthorized = true;
+        # These are permanent members of the tailnet, not CI runners. An ephemeral
+        # node is garbage-collected when it goes offline, which would delete a Pi
+        # from the tailnet every time it rebooted.
+        ephemeral = false;
+      };
+
+      # UDP 41641. This is what lets peers find a DIRECT path instead of falling
+      # back to a DERP relay: it is not required for connectivity, only for good
+      # connectivity. Opening it is safe — an unsolicited packet to this port from
+      # a non-peer fails the WireGuard handshake and is dropped.
+      openFirewall = true;
+
+      # Enrolment-time only. --advertise-tags is what puts these hosts under
+      # tag:homelab, which is what disables key expiry on them: a tagged node is
+      # owned by the tailnet rather than by a user, so it never needs re-auth.
+      # There is no `tailscale set --advertise-tags`, so this cannot live below.
+      extraUpFlags = [
+        "--advertise-tags=tag:homelab"
+        "--accept-dns=false"
+      ];
+
+      # Reconciled on every activation. See the header.
+      extraSetFlags = [ "--accept-dns=false" ] ++ role.setFlags;
+
+      useRoutingFeatures = role.routing;
     };
 
-    # UDP 41641. This is what lets peers find a DIRECT path instead of falling
-    # back to a DERP relay: it is not required for connectivity, only for good
-    # connectivity. Opening it is safe — an unsolicited packet to this port from
-    # a non-peer fails the WireGuard handshake and is dropped.
-    openFirewall = true;
+    # Start the daemon only once the host has an IPv4 lease (network-online is
+    # gated on one: networking.dhcpcd.wait = "ipv4" in base.nix).
+    #
+    # Upstream orders tailscaled after nothing network-related, on the theory
+    # that it copes with links coming and going. It does, but a cold boot costs
+    # it a login backoff. orthanc's 2026-10-08 kernel reboot: tailscaled started
+    # at 04:03:31, the lease and DNS landed at 04:03:46, and the two logins tried
+    # in between ("failed to resolve controlplane.tailscale.com") had pushed the
+    # next attempt out to 04:06:02. tailscaled-autoconnect, which waits for
+    # Running, hit its 90s timeout at 04:05:01 and failed — one minute before the
+    # node came up fine. That one failed unit produced a priority-5 "Rebooted —
+    # services DOWN" and a UnitFailed alert for a perfectly healthy reboot.
+    #
+    # After=, not Requires=: if wait-online ever times out, tailscaled still
+    # starts, just as it did before.
+    #
+    # Restart = always, because tailscaled can shut ITSELF down with exit 0 and
+    # upstream's on-failure policy does not restart a clean exit. On 2026-10-21
+    # rivendell's daemon hit "Failed to read packet from TUN device: … no buffer
+    # space available", closed its engine, ran --cleanup and exited 0
+    # (NRestarts=0). It stayed down for 1h20m and took the subnet route with it,
+    # until someone started it by hand.
+    systemd.services.tailscaled = {
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      serviceConfig.Restart = lib.mkForce "always";
+    };
 
-    # Enrolment-time only. --advertise-tags is what puts these hosts under
-    # tag:homelab, which is what disables key expiry on them: a tagged node is
-    # owned by the tailnet rather than by a user, so it never needs re-auth.
-    # There is no `tailscale set --advertise-tags`, so this cannot live below.
-    extraUpFlags = [
-      "--advertise-tags=tag:homelab"
-      "--accept-dns=false"
-    ];
+    # Belt and braces for a power-restore cold start, where the DNS servers on
+    # mirkwood and rivendell may themselves still be booting and login backs off
+    # regardless of the ordering above. This only waits for Running on an
+    # already-enrolled node; it is not a retry loop.
+    systemd.services.tailscaled-autoconnect.serviceConfig.TimeoutStartSec = "5min";
 
-    # Reconciled on every activation. See the header.
-    extraSetFlags = [ "--accept-dns=false" ] ++ role.setFlags;
-
-    useRoutingFeatures = role.routing;
+    # Roll the host back if the daemon does not come up after an unattended
+    # upgrade. Deliberately tailscaled and not tailscaled-autoconnect: the daemon
+    # being active is a real regression signal, whereas a failed autoconnect
+    # usually means a credential problem that a rollback cannot fix and would only
+    # revert an otherwise-good upgrade to chase.
+    homelab.postUpgradeCheck.services = [ "tailscaled" ];
   };
-
-  # Start the daemon only once the host has an IPv4 lease (network-online is
-  # gated on one: networking.dhcpcd.wait = "ipv4" in base.nix).
-  #
-  # Upstream orders tailscaled after nothing network-related, on the theory
-  # that it copes with links coming and going. It does, but a cold boot costs
-  # it a login backoff. orthanc's 2026-10-08 kernel reboot: tailscaled started
-  # at 04:03:31, the lease and DNS landed at 04:03:46, and the two logins tried
-  # in between ("failed to resolve controlplane.tailscale.com") had pushed the
-  # next attempt out to 04:06:02. tailscaled-autoconnect, which waits for
-  # Running, hit its 90s timeout at 04:05:01 and failed — one minute before the
-  # node came up fine. That one failed unit produced a priority-5 "Rebooted —
-  # services DOWN" and a UnitFailed alert for a perfectly healthy reboot.
-  #
-  # After=, not Requires=: if wait-online ever times out, tailscaled still
-  # starts, just as it did before.
-  #
-  # Restart = always, because tailscaled can shut ITSELF down with exit 0 and
-  # upstream's on-failure policy does not restart a clean exit. On 2026-10-21
-  # rivendell's daemon hit "Failed to read packet from TUN device: … no buffer
-  # space available", closed its engine, ran --cleanup and exited 0
-  # (NRestarts=0). It stayed down for 1h20m and took the subnet route with it,
-  # until someone started it by hand.
-  systemd.services.tailscaled = {
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    serviceConfig.Restart = lib.mkForce "always";
-  };
-
-  # Belt and braces for a power-restore cold start, where the DNS servers on
-  # mirkwood and rivendell may themselves still be booting and login backs off
-  # regardless of the ordering above. This only waits for Running on an
-  # already-enrolled node; it is not a retry loop.
-  systemd.services.tailscaled-autoconnect.serviceConfig.TimeoutStartSec = "5min";
-
-  # Roll the host back if the daemon does not come up after an unattended
-  # upgrade. Deliberately tailscaled and not tailscaled-autoconnect: the daemon
-  # being active is a real regression signal, whereas a failed autoconnect
-  # usually means a credential problem that a rollback cannot fix and would only
-  # revert an otherwise-good upgrade to chase.
-  homelab.postUpgradeCheck.services = [ "tailscaled" ];
 }
