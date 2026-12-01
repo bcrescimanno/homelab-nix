@@ -184,7 +184,26 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
 - [ ] Boot the NixOS ISO from a USB stick. Check the target by id once more, then run disko and `nixos-install` against that disk alone.
 - [ ] **Before rebooting, check Arch can still boot.** Arch boots from the firmware's fallback entry (`\EFI\BOOT\BOOTX64.EFI` on the 980 PRO), not a named one. Keep that entry, and test both from the boot menu.
 - [ ] Copy Arch's `/etc/ssh/ssh_host_*` so the host key doesn't change. Same MAC, so it keeps its address.
-- [ ] Copy only what is needed into the new `~`.
+- [ ] Copy into the new `~` (below), after the first Home Manager activation.
+
+**The home directory.** A new one; Arch's is mounted read-only for the copy and never shared. Sizes from 2026-11-30. About 20 GB, if the "decide" row is left behind.
+
+| | What |
+|---|---|
+| Home Manager | Everything in dotfiles, including git identity, default apps, folders, the Music link, Tridactyl's messenger, the EAC entry and the Qsynth scripts (dotfiles #18). On NixOS also add `pkgs.qsynth` |
+| Share | `~/Games`, by UUID |
+| Copy | Documents, Pictures, Videos, Downloads (not `nixos-iso`), `~/code` (`no-intro-cleaner`, `plans` and `ansible` have no remote), `~/.mozilla` with Firefox closed, sops age key, `known_hosts`, `.claude` and `.claude.json`, Bitwarden, `~/.local/share/{eac,diasurgical,PrismLauncher,icons/hicolor}`, Picard, beets `library.db`, Qsynth and BambuStudio settings, app credentials that are awkward to recreate |
+| Steam | `userdata`, `config`, `steamapps/compatdata` (1.3 GB) |
+| Lutris | `games/`, `pga.db`, artwork, settings. Reinstall `wine-ge-8-26` and `GE-Proton11-5`, which games name |
+| Leave | Caches, Trash, `maple-*` Proton builds (can't be downloaded again; they stay on Arch), umu, Go, Cargo, npm, containers, Helium, anime launchers, Alacritty, `.gnupg` (no private keys), `*.backup`, `~/.gitconfig`, Hyprland, GNOME and COSMIC settings, systemd user units, anything linking into `/nix/store` |
+| Decide | `Videos/THE_MATRIX` (21 GB, to erebor?), CurseForge and Modrinth (check for worlds), the Apple Music web app |
+
+- `users.users.brian.uid = 1000`; copy with `--chown=brian:users`.
+- Firefox: in the copied `profiles.ini`, move `Default=1` to `eiru80di.default-release`. nixpkgs sets `MOZ_LEGACY_PROFILES`, which ignores the per-install default; today's `Default=1` is an empty profile.
+- The Qsynth SoundFont is in `~/Downloads`. Move it somewhere permanent and update Qsynth's setting.
+- `~/Music` must not be a real directory, or activation fails.
+- `~/Games` prefixes are shared, so a newer Wine or Proton upgrades them for Arch too. Make the empty mount point immutable, so Steam can't install onto `/`.
+- liquidark has no scheduled backup. Arch's disk is the second copy until there is one.
 
 ### 4.4 Trial
 
@@ -195,7 +214,7 @@ Checked against nixpkgs `78cc855` (2026-11-27). A throwaway system with most of 
 
 ### 4.5 Afterwards
 
-- [ ] Pass: move the rest of `~`, keep Arch bootable for another month, then archive liquidark-shell and delete the Hyprland half of dotfiles.
+- [ ] Pass: compare the two homes once more, keep Arch bootable for another month (`~/Games` is on its disk: never wipe it whole), then archive liquidark-shell and delete the Hyprland half of dotfiles.
 - [ ] Fail: boot Arch. Delete the host from the flake.
 
 ## 5. Path B: Plasma on the existing Arch install
