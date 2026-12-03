@@ -110,6 +110,14 @@ in
   services.udev.packages = [ fcp-support ];
   systemd.packages = [ fcp-support ];
 
+  # The Scarlett forgets its output routing, volumes, mutes and dim when it loses
+  # power (inputs and gains survive): after a power cycle on 2026-12-03 every
+  # output was muted at -127 with no source, and there was no sound. Arch put
+  # them back through alsa-utils, which restores the saved mixer state whenever
+  # a sound card appears. This is the same udev rule (alsactl restore on card
+  # add) plus a store at shutdown, in /var/lib/alsa/asound.state.
+  hardware.alsa.enablePersistence = true;
+
   # ---------------------------------------------------------------------------
   # Desktop — modules/desktop
   # ---------------------------------------------------------------------------
