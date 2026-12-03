@@ -110,14 +110,35 @@ in
   services.udev.packages = [ fcp-support ];
   systemd.packages = [ fcp-support ];
 
+  # Sound path. The PC plays over optical, never over USB: the Scarlett's USB
+  # link is switched between machines for the mic.
+  #
+  #   motherboard S/PDIF out -> Scarlett S/PDIF in (mixer inputs 25/26)
+  #     -> Mix A/B -> Scarlett S/PDIF out 1/2 -> WiiM Amp Pro
+  #
+  # In the Scarlett's mixer "PCM n" is whatever a computer sends over USB and
+  # "S/PDIF n" as a source is the optical input; Mix A/B deliberately carry only
+  # the latter. WirePlumber ranks the Scarlett's USB output (1100) above the
+  # motherboard's S/PDIF (805), so with no saved default it picked USB and the
+  # sound went nowhere (2026-12-03). The Scarlett's output node is disabled
+  # (its input, the SM7B, stays) and S/PDIF is made the top-ranked output.
+  services.pipewire.wireplumber.extraConfig."51-liquidark-output" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [ { "node.name" = "~alsa_output\\.usb-Focusrite_Scarlett_16i16_4th_Gen.*"; } ];
+        actions.update-props."node.disabled" = true;
+      }
+      {
+        matches = [ { "node.name" = "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink"; } ];
+        actions.update-props."priority.session" = 2000;
+      }
+    ];
+  };
+
   # The Scarlett's mixer, saved at shutdown (/var/lib/alsa/asound.state) and put
-  # back whenever the card appears, as Arch's alsa-utils did. Sound goes out over
-  # S/PDIF to the WiiM: computer PCM 1/2 -> Mix A/B -> S/PDIF out 1/2. On
-  # 2026-12-03 Mix A/B held only the S/PDIF inputs (mixer inputs 25/26) and the
-  # PCM gains were 0, so nothing reached the amp; PCM 1/2 were added to them at
-  # unity (Mix A Input 01, Mix B Input 02). The analogue outputs are unused, and
-  # fcp-server's "Invalid enumerated value 48" for the Main Group sources at
-  # every start is harmless here.
+  # back whenever the card appears, as Arch's alsa-utils did. fcp-server's
+  # "Invalid enumerated value 48" for the Main Group sources at every start is
+  # harmless: the analogue outputs are unused.
   hardware.alsa.enablePersistence = true;
 
   # ---------------------------------------------------------------------------
