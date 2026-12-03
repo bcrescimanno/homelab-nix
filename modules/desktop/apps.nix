@@ -27,6 +27,13 @@
   # games use on celes: hosts/celes-graphics.nix.
   programs.steam.enable = true;
 
+  # GE-Proton, listed in Steam as "GE-Proton" and updated with nixpkgs, which can
+  # trail upstream by a release or two (11-14 against 11-16, 2026-12-03). The fixed name is nixpkgs' choice and
+  # the reason to use it: a game set to it keeps working across updates, where a
+  # versioned name would vanish and Steam would quietly fall back to its default.
+  # A game that must stay on one version: pkgs/proton-ge-pinned.nix.
+  programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ];
+
   # The terminal font dotfiles' Ghostty config names (home/terminal.nix).
   fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
 

@@ -46,6 +46,13 @@ window-rule {
     default-window-height { fixed 800; }
 }
 
+// alsa-scarlett-gui's windows are fixed-size (the main one 1108x555, not
+// resizable), so they float rather than tile. All of them: main, mixer, routing.
+window-rule {
+    match app-id=r#"^vu\.b4\.alsa-scarlett-gui$"#
+    open-floating true
+}
+
 window-rule {
     match app-id=r#"^net\.lutris\.Lutris$"#
     open-floating true

@@ -1,7 +1,8 @@
 # modules/desktop/konveyor.nix — scrolling column tiling (pkgs/konveyor.nix).
 #
-# Keys are in konveyor-keys.kdl, layout and window rules in each host's
-# hosts/<host>-konveyor.kdl. Together they become ~/.config/konveyor/nix.kdl.
+# Keys are in konveyor-keys.kdl, rules for every host in konveyor-rules.kdl,
+# layout and per-host rules in hosts/<host>-konveyor.kdl. Together they
+# become ~/.config/konveyor/nix.kdl.
 { config, pkgs, ... }:
 
 let
@@ -12,7 +13,7 @@ let
   # Checked together with the shipped config, as it is used: a mistake in either
   # file fails the build, and so the PR.
   nixKdl = pkgs.runCommandLocal "nix.kdl" { } ''
-    cat ${desktop.konveyorConfig} ${./konveyor-keys.kdl} > nix.kdl
+    cat ${./konveyor-rules.kdl} ${desktop.konveyorConfig} ${./konveyor-keys.kdl} > nix.kdl
     cp ${konveyor}/share/konveyor/default-config.kdl config.kdl
     chmod +w config.kdl
     echo 'include "nix.kdl"' >> config.kdl

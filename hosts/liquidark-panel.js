@@ -64,3 +64,13 @@ if (!panel.widgets("org.kde.plasma.icon").some(isPower)) {
     power.currentConfigGroup = [];
     power.writeConfig("localPath", powerPath);
 }
+
+// No icons on the desktop, as on Hyprland, without deleting ~/Desktop: Wine,
+// Lutris and Steam keep writing launchers there. This is the desktop's own
+// filter (Configure Desktop and Wallpaper → Filter: Files "Hide matching",
+// pattern *). The files stay in ~/Desktop, and the file manager still shows them.
+desktops().forEach(desktop => {
+    desktop.currentConfigGroup = ["General"];
+    desktop.writeConfig("filterMode", 2); // 0 show all, 1 show matching, 2 hide matching
+    desktop.writeConfig("filterPattern", "*");
+});

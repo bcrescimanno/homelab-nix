@@ -142,6 +142,19 @@ in
     winetricks
     wowup-cf
   ]);
+  # Beside the rolling GE-Proton (modules/desktop/apps.nix): one game was set to
+  # this exact version on Arch, and Steam stores the name.
+  programs.steam.extraCompatPackages = [
+    (pkgs.callPackage ../pkgs/proton-ge-pinned.nix {
+      version = "GE-Proton10-15";
+      hash = "sha256-VS9oFut8Wz2sbMwtX5tZkeusLDcZP3FOLUsQRabaZ0c=";
+    })
+  ];
+
+  # The Windows 11 fonts, as on Arch (ttf-ms-win11-auto). Not in this repo;
+  # pkgs/ms-win11-fonts.nix says how they get into the store.
+  fonts.packages = [ (pkgs.callPackage ../pkgs/ms-win11-fonts.nix { }) ];
+
   programs.nix-ld.enable = true;
   programs.gamescope.enable = true;
   programs.nh.enable = true;
