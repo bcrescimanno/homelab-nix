@@ -3,6 +3,7 @@
 # What to edit for what:
 #   keys                     konveyor-keys.kdl   (Konveyor's format, not Nix)
 #   window rules and sizes   hosts/<host>-konveyor.kdl   (the same)
+#   rules for every host     konveyor-rules.kdl          (the same)
 #   top panel                hosts/<host>-panel.js
 #   apps, fonts, Steam       apps.nix
 #   cursor, title bars       plasma.nix

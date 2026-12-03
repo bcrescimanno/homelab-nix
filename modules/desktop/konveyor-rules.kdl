@@ -1,0 +1,15 @@
+// Window rules for every desktop host, read before hosts/<host>-konveyor.kdl,
+// whose rules win over these (later rules win).
+
+// Small fixed-size windows that Konveyor would tile. It floats a window by itself
+// only when KWin calls it a dialog or it has a parent; these are neither, just
+// non-resizable top-level windows. Konveyor has no rule match for "not
+// resizable", so each is named. Its log lists what it placed and how:
+//   journalctl --user -o cat | grep 'konveyor: placing window' | grep floating=false
+// Several `match` lines in one rule: any of them applies it.
+window-rule {
+    match app-id="^$" title="^Steam$"            // Steam's updater, 400x157, no app-id at all
+    match app-id=r#"^wineboot\.exe$"#           // Wine's "updating the configuration" notice
+    match app-id=r#"^eac\.exe$"# title="^$"     // Exact Audio Copy's splash
+    open-floating true
+}
