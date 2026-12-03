@@ -5,10 +5,9 @@
 // Widths are set here and not in a monitor-profile: this screen already matches
 // config.kdl's "ultrawide" profile, and only the first match counts. That one
 // sets just the presets Mod+R cycles through (25, 50, 75, 100%).
-input {
-    // Focus goes to the window under the pointer. Off on celes.
-    focus-follows-mouse
-}
+// Focus follows the mouse through KWin (hosts/liquidark.nix), not Konveyor's
+// input { focus-follows-mouse }: Konveyor's activates, and so raises, the window
+// under the pointer, which buried every dialog the pointer was not on.
 
 layout {
     // Scroll only as far as needed to show the focused column ("always" kept it
