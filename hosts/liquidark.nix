@@ -149,6 +149,19 @@ in
     konveyorConfig = ./liquidark-konveyor.kdl;
   };
 
+  # Focus follows the mouse, KWin's way: focus moves when the pointer enters a
+  # window, without raising it (AutoRaise stays off). Konveyor's own
+  # focus-follows-mouse activated the window under the pointer on any motion,
+  # and activating raises: a dialog (Steam's game properties) went behind its
+  # parent within a second of opening. Konveyor still scrolls to whatever KWin
+  # focuses. Appended to modules/desktop/plasma.nix's file; not locked, so
+  # System Settings → Window Behavior can change it.
+  environment.etc."xdg/kwinrc".text = lib.mkAfter ''
+
+    [Windows]
+    FocusPolicy=FocusFollowsMouse
+  '';
+
   # Apps only this machine has. Shared ones: modules/desktop/apps.nix.
   environment.systemPackages = [
     fcp-support
