@@ -110,12 +110,14 @@ in
   services.udev.packages = [ fcp-support ];
   systemd.packages = [ fcp-support ];
 
-  # The Scarlett forgets its output routing, volumes, mutes and dim when it loses
-  # power (inputs and gains survive): after a power cycle on 2026-12-03 every
-  # output was muted at -127 with no source, and there was no sound. Arch put
-  # them back through alsa-utils, which restores the saved mixer state whenever
-  # a sound card appears. This is the same udev rule (alsactl restore on card
-  # add) plus a store at shutdown, in /var/lib/alsa/asound.state.
+  # The Scarlett's mixer, saved at shutdown (/var/lib/alsa/asound.state) and put
+  # back whenever the card appears, as Arch's alsa-utils did. Sound goes out over
+  # S/PDIF to the WiiM: computer PCM 1/2 -> Mix A/B -> S/PDIF out 1/2. On
+  # 2026-12-03 Mix A/B held only the S/PDIF inputs (mixer inputs 25/26) and the
+  # PCM gains were 0, so nothing reached the amp; PCM 1/2 were added to them at
+  # unity (Mix A Input 01, Mix B Input 02). The analogue outputs are unused, and
+  # fcp-server's "Invalid enumerated value 48" for the Main Group sources at
+  # every start is harmless here.
   hardware.alsa.enablePersistence = true;
 
   # ---------------------------------------------------------------------------
