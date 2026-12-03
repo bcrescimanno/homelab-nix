@@ -27,11 +27,15 @@ let
     '' + builtins.readFile ./liquidark-wiim-vol.sh;
   };
 
-  # KGlobalAccel reads shortcut components from share/kglobalaccel when the
-  # session starts (not live: a new one needs a log-out), and runs an action's
-  # Exec when its key is pressed. X-KDE-Shortcuts are only defaults, which lose
-  # to kmix's existing claim on the keys; wiim-knob-keys below settles that.
-  shortcuts = pkgs.writeTextDir "share/kglobalaccel/wiim-volume.desktop" ''
+  # KGlobalAccel makes a shortcut component of every *application* whose entry
+  # or actions carry X-KDE-Shortcuts (KApplicationTrader, at session start), and
+  # runs an action's Exec when its key is pressed. A file only in
+  # share/kglobalaccel is never found: that directory just keeps a known
+  # component from being pruned, so it holds a link, as Spectacle's does.
+  # NoDisplay keeps it out of the launcher without hiding it from the trader.
+  # X-KDE-Shortcuts are only defaults, which lose to kmix's existing claim on
+  # the keys; wiim-knob-keys below settles that.
+  desktopEntry = pkgs.writeText "wiim-volume.desktop" ''
     [Desktop Entry]
     Type=Application
     Name=WiiM Volume
@@ -55,6 +59,11 @@ let
     Name=Amp Mute
     Exec=${wiim-vol}/bin/wiim-vol mute
     X-KDE-Shortcuts=Volume Mute
+  '';
+  shortcuts = pkgs.runCommand "wiim-volume-shortcuts" { } ''
+    install -Dm644 ${desktopEntry} $out/share/applications/wiim-volume.desktop
+    mkdir -p $out/share/kglobalaccel
+    ln -s ../applications/wiim-volume.desktop $out/share/kglobalaccel/wiim-volume.desktop
   '';
 
   # Qt key codes, as KGlobalAccel's D-Bus API takes them (one int per chord).
