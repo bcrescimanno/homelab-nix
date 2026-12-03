@@ -30,6 +30,14 @@
 # committed since 2026-06-10. So an input is only stale if its locked rev
 # DIFFERS from upstream's branch head; only then does age mean anything.
 #
+# BEHIND SINCE, not "age of our rev". Even once the revs differ, the age of our
+# locked commit is the wrong number. deploy-rs went quiet 2026-10-19 → 11-26,
+# its next commit merged 2026-12-01 three hours after that week's lock PR, and
+# this check reported "deploy-rs(42d)" the same afternoon — 42 days of upstream
+# silence, not 42 days of falling behind. The age that matters is how long
+# upstream has had something we lack: the oldest commit in rev...head (GitHub's
+# compare API lists oldest first), clamped to never predate our own rev.
+#
 # -----------------------------------------------------------------------------
 # A FETCH FAILURE IS NOT AN ALL-CLEAR
 #
@@ -138,7 +146,23 @@ in
         # Current: our rev IS upstream's head, whatever its age.
         [ "$head_rev" = "$rev" ] && continue
 
-        age_days=$(( (NOW - lm) / 86400 ))
+        # How long upstream has had something we lack: the oldest commit in
+        # rev...head, not the age of our own rev (see BEHIND SINCE in the
+        # header). Falls back to the locked date if the compare call fails,
+        # which can only over-report, never hide staleness.
+        since=$(curl -sfL --connect-timeout 10 --max-time 30 \
+          -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$owner/$repo/compare/$rev...$head_rev?per_page=1" \
+          | jq -r '.commits[0].commit.committer.date // empty' 2>/dev/null)
+        # The -n test is load-bearing: GNU `date -d ""` succeeds with today's
+        # midnight, which would turn a failed compare into "0 days behind".
+        since_epoch=$lm
+        if [ -n "$since" ]; then
+          since_epoch=$(date -d "$since" +%s 2>/dev/null || echo "$lm")
+        fi
+        [ "$since_epoch" -lt "$lm" ] && since_epoch=$lm
+
+        age_days=$(( (NOW - since_epoch) / 86400 ))
         if [ "$age_days" -gt ${toString maxAgeDays} ]; then
           STALE="$STALE $name(''${age_days}d)"
         fi
