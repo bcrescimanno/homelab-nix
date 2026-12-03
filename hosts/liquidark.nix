@@ -11,6 +11,8 @@ let
   wine = pkgs.callPackage ../pkgs/wine-staging.nix { };
 in
 {
+  imports = [ ./liquidark-wiim-knob.nix ];
+
   networking.hostName = "liquidark";
 
   # ---------------------------------------------------------------------------
