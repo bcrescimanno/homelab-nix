@@ -71,6 +71,13 @@ in
   services.xserver.videoDrivers = [ "nvidia" ];
   boot.plymouth.extraConfig = "DeviceScale=1";
 
+  # The firmware leaves the screen at 3440x1440, which the TV stretches over its
+  # 5120x2160: a huge, blurry boot menu. "max" has systemd-boot pick the highest
+  # mode instead. The kernel's first framebuffer (simpledrm) inherits that mode,
+  # and Plymouth starts on it about 10 s before nvidia-drm takes over; laid out
+  # at 3440x1440, its logo sat in the top-left corner of the 5120x2160 screen.
+  boot.loader.systemd-boot.consoleMode = "max";
+
   # As on Arch, so the trial measures the desktop and not these.
   boot.kernelParams = [
     "pcie_aspm=off"

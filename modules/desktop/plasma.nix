@@ -71,6 +71,13 @@ in
     cursorSize[$i]=24
   '';
 
+  # Steam's interface (steamwebhelper) runs in its pressure-vessel container,
+  # which sees neither /run/current-system nor the theme above, so it fell back
+  # to X's default cursor. The container does search the Steam FHS environment's
+  # /usr/share/icons (as /run/host/share/icons): the theme goes there too.
+  # XWayland already names it (Xcursor.theme, set by plasma-setup-xwayland).
+  programs.steam.extraPackages = [ pkgs.apple-cursor ];
+
   # Bitwarden comes to the front for every unlock and SSH-agent approval. KWin's
   # focus stealing prevention can refuse that; off (0, forced = 2) for it alone.
   # Rules made in System Settings go to ~/.config/kwinrulesrc, beside this one.

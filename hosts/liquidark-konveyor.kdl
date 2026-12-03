@@ -5,8 +5,15 @@
 // Widths are set here and not in a monitor-profile: this screen already matches
 // config.kdl's "ultrawide" profile, and only the first match counts. That one
 // sets just the presets Mod+R cycles through (25, 50, 75, 100%).
+input {
+    // Focus goes to the window under the pointer. Off on celes.
+    focus-follows-mouse
+}
+
 layout {
-    center-focused-column "always"
+    // Scroll only as far as needed to show the focused column ("always" kept it
+    // centered, moving the whole row on every focus change).
+    center-focused-column "never"
     default-column-width { proportion 0.32; } // Hyprland's scrolling.column_width
     // Keeps the panel floating: see hosts/celes-konveyor.kdl.
     struts { top 1; }
