@@ -14,6 +14,8 @@ layout {
     // Scroll only as far as needed to show the focused column ("always" kept it
     // centered, moving the whole row on every focus change).
     center-focused-column "never"
+    // A workspace's only column sits in the middle, not at the left edge.
+    always-center-single-column
     default-column-width { proportion 0.32; } // Hyprland's scrolling.column_width
     // Keeps the panel floating: see hosts/celes-konveyor.kdl.
     struts { top 1; }
