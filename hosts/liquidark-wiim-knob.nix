@@ -43,6 +43,9 @@ let
     Icon=audio-speakers
     Exec=${wiim-vol}/bin/wiim-vol up
     NoDisplay=true
+    # Being an application also earns it Plasma's launch feedback: without
+    # this, every detent bounces an icon beside the cursor.
+    StartupNotify=false
     Actions=up;down;mute;
 
     [Desktop Action up]
