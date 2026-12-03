@@ -164,6 +164,19 @@ in
     FocusPolicy=FocusFollowsMouse
   '';
 
+  # The Razer Mouse Dock Pro (1532:00a4 = 5426:164 below) exposes two pointer
+  # devices that both report motion: "Razer Razer Mouse Dock Pro" (USB
+  # interface 0) and "... Mouse" (interface 1). Arch's Hyprland config kept only
+  # the first; Plasma enabled both, and in-app cursors that follow pointer
+  # events (the MapleStory launcher's hand) trailed far behind the real one.
+  # Disabling the second fixed it (2026-12-03). Not locked, so System Settings
+  # can still flip it back; KWin applies it as the device appears.
+  environment.etc."xdg/kcminputrc".text = lib.mkAfter ''
+
+    [Libinput][5426][164][Razer Razer Mouse Dock Pro Mouse]
+    Enabled=false
+  '';
+
   # Apps only this machine has. Shared ones: modules/desktop/apps.nix.
   environment.systemPackages = [
     fcp-support
