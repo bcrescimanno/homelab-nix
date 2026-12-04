@@ -74,16 +74,19 @@
     },
     {
       "description": [
-        "Container images: one grouped PR a week, Friday night, automerged after",
-        "CI. Hosts pull main nightly, so the batch is live by Saturday morning,",
-        "when someone is around if an image misbehaves. Was one PR per digest at",
-        "any hour (192 merges in three months); linuxserver's :latest rebuilds",
-        "do not need that pace. qBittorrent's ls rebuilds (rule below) ride in",
-        "the same batch; Renovate files them as a separate major-group PR."
+        "Container images: one grouped PR a night, in the same window as",
+        "lockFileMaintenance, automerged after CI and live at the 04:00-05:20",
+        "upgrades. Same cadence as nixpkgs on purpose: one rhythm for every",
+        "dependency, small batches to bisect, and post-upgrade-check covers",
+        "every podman-* unit. Grouping is what cut the noise; it was one PR per",
+        "digest at any hour (192 merges in three months). The two nightly PRs",
+        "touch different files (*.nix image lines vs flake.lock), so they never",
+        "conflict. qBittorrent's ls rebuilds (rule below) ride in the same",
+        "batch; Renovate files them as a separate major-group PR."
       ],
       "matchManagers": ["custom.regex"],
       "groupName": "container images",
-      "schedule": ["* 20-23 * * 5", "* 0-2 * * 6"],
+      "schedule": ["* 20-23 * * *", "* 0-2 * * *"],
       "pinDigests": true,
       "dependencyDashboardApproval": false,
       "automerge": true,
