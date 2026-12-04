@@ -333,10 +333,12 @@
   # nix-daemon through build.slice (below), not set per service.
   systemd.services.github-runner-rivendell.serviceConfig.Slice = "build.slice";
 
-  # A switch must not kill a CI job mid-build. Renovate's lock PRs open around
-  # 12:00–12:20 UTC on Tuesdays and Saturdays, which is rivendell's 04:20
-  # nightly upgrade (base.nix). On 2026-11-07 that upgrade restarted this unit
-  # and cancelled #964's pre-build. nix-daemon restarting in the same switch
+  # A switch must not kill a CI job mid-build. Renovate's lock PRs used to open
+  # around 12:00–12:20 UTC, which is rivendell's 04:20 nightly upgrade
+  # (base.nix); on 2026-11-07 that upgrade restarted this unit and cancelled
+  # #964's pre-build. renovate.json now schedules them for the evening, but a
+  # PR whose CI is still running (a slow lock, a hand-pushed branch) can still
+  # meet the upgrade, so this stays. nix-daemon restarting in the same switch
   # is harmless: it runs KillMode=process, so the worker serving the build
   # survives.
   #

@@ -73,10 +73,11 @@ let
   ntfyUrl = "http://10.0.1.9:2586/homelab";
   host = config.networking.hostName;
 
-  # Alert once an input is this far behind. Twice the intended Tue/Sat lock
-  # cadence plus slack, so a single skipped window is not an alarm but a
-  # genuinely wedged pipeline is.
-  maxAgeDays = 10;
+  # Alert once an input is this far behind. The lock moves nightly
+  # (renovate.json), so a day or two behind is normal and a few skipped nights
+  # are not an alarm, but most of a week is a genuinely wedged pipeline. Was 10
+  # while the lock moved only on Tue/Sat.
+  maxAgeDays = 5;
 
   lock = builtins.fromJSON (builtins.readFile ../flake.lock);
 
