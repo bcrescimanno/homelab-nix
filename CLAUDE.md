@@ -252,7 +252,7 @@ Every yaml is encrypted to **three** recipients (`.sops.yaml`): the host's own k
 
 ### Auto-Upgrade
 
-**What moves main is Renovate, and that is the whole update cadence** (`renovate.json`): `lockFileMaintenance` rewrites `flake.lock` **nightly** in a 20:00–02:59 Pacific window, so the lock is built and merged before the 04:00 upgrades, and container digests arrive as **one grouped PR on Friday night**. One lock for every host, deliberately: no per-host-class nixpkgs pin, no second updater. Servers update nightly like everything else — a twice-weekly lock bought no soak (each bump was simply that day's unstable head), only bigger diffs, and its original reason (42-min aarch64 lock builds) ended with the move to nixos-unstable (#1043; 4–10 min since).
+**What moves main is Renovate, and that is the whole update cadence** (`renovate.json`): `lockFileMaintenance` rewrites `flake.lock` **nightly** in a 20:00–02:59 Pacific window, so the lock is built and merged before the 04:00 upgrades, and container digests arrive as **one grouped PR in the same nightly window**. One lock for every host, deliberately: no per-host-class nixpkgs pin, no second updater. Servers update nightly like everything else — a twice-weekly lock bought no soak (each bump was simply that day's unstable head), only bigger diffs, and its original reason (42-min aarch64 lock builds) ended with the move to nixos-unstable (#1043; 4–10 min since).
 
 All hosts except celes (staged for next boot, `modules/laptop-update.nix`) pull and apply updates from `github:bcrescimanno/homelab-nix` nightly, staggered from 04:00 (`upgradeTime` in `base.nix`; terra last at 05:20, woken from suspend for it). ntfy notifications are sent on success or failure (`http://rivendell:2586/homelab`).
 
