@@ -248,9 +248,10 @@ in
   # ---------------------------------------------------------------------------
   # Updates — modules/desktop-update.nix
   # ---------------------------------------------------------------------------
-  # Both off until checked on this machine: suspend and resume by hand, and that
-  # the firmware boots this disk by default.
-  systemd.timers.homelab-upgrade.timerConfig.WakeSystem = lib.mkForce false;
+  # Waking at 05:30 for the update (the module's default) is on: suspend and
+  # resume were proven over many cycles by 2026-12-05, the only fault being KDE
+  # 523988's stuck dimming, which is worked around. autoReboot stays off until
+  # the firmware is known to boot this disk by default.
   homelab.desktopUpdate.autoReboot = false;
 
   sops = {
