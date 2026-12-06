@@ -82,6 +82,12 @@ note() { # what the desktop notifier should ask for
   mv "$run/.pending" "$run/pending"
 }
 
+# A switch that asks nothing of you is still announced, once, by the notifier.
+applied() { # rev
+  echo "main ${1:0:7}, applied live at $(date +%H:%M). Nothing to restart." > "$run/.applied"
+  mv "$run/.applied" "$run/applied"
+}
+
 # A logout asked for earlier is still needed; a reboot may no longer be.
 forget_reboot() {
   if [[ -e $run/pending && $(< "$run/pending") == reboot ]]; then rm -f "$run/pending"; fi
@@ -136,6 +142,7 @@ update() {
         note relogin
       else
         forget_reboot
+        applied "$rev"
       fi
       ;;
     reboot)
