@@ -2,7 +2,12 @@ name: Renovate
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    # GitHub drops and delays scheduled runs, worst on the hour. The hourly
+    # entry covers lockFileMaintenance's nightly window (renovate.json, 20:00-
+    # 02:59 Pacific = 03-10 UTC across PST/PDT) so that at least one run lands
+    # in it; the six-hourly one is everything else.
+    - cron: '17 */6 * * *'
+    - cron: '41 3-10 * * *'
   workflow_dispatch:
 
 jobs:
