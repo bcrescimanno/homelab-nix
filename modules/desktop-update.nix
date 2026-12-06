@@ -2,7 +2,8 @@
 #
 # Wakes the machine at 05:30, builds main, and then, depending on what changed:
 #
-#   live      nothing a session could notice      switched, silently
+#   live      nothing a session could notice      switched; a desktop notification
+#                                                  says so, once
 #   relogin   the same nixpkgs, but something      switched, and you are asked to
 #             a session reads only at its start    log out and in
 #   reboot    nixpkgs, kernel, NVIDIA, systemd,    installed for the next boot;
@@ -48,6 +49,20 @@ let
     name = "desktop-update-ask";
     runtimeInputs = [ pkgs.coreutils pkgs.glib pkgs.libnotify pkgs.systemd ];
     text = ''
+      locked=$(gdbus call --session --dest org.freedesktop.ScreenSaver \
+        --object-path /ScreenSaver --method org.freedesktop.ScreenSaver.GetActive) || locked=""
+      if [[ $locked == "(true,)" ]]; then exit 0; fi
+
+      # A live switch: told once per update. The seen marker is in ~/.local/state,
+      # not XDG_RUNTIME_DIR, so a logout does not repeat it.
+      a=/run/desktop-update/applied
+      seen=''${XDG_STATE_HOME:-$HOME/.local/state}/desktop-update-seen
+      if [[ -e $a ]] && ! cmp -s "$a" "$seen"; then
+        notify-send -a update "Updated overnight" "$(< "$a")"
+        mkdir -p "$(dirname "$seen")"
+        cp "$a" "$seen"
+      fi
+
       f=/run/desktop-update/pending
       if [[ ! -e $f ]]; then exit 0; fi
       what=$(< "$f")
@@ -57,10 +72,6 @@ let
       if [[ $what == relogin && -n $started ]] && (( $(date -d "$started" +%s) > $(stat -c %Y "$f") )); then
         exit 0
       fi
-
-      locked=$(gdbus call --session --dest org.freedesktop.ScreenSaver \
-        --object-path /ScreenSaver --method org.freedesktop.ScreenSaver.GetActive) || locked=""
-      if [[ $locked == "(true,)" ]]; then exit 0; fi
 
       # Critical notifications stay until dismissed.
       if [[ $what == reboot ]]; then
@@ -106,13 +117,13 @@ in
     };
 
     systemd.user.paths.desktop-update-ask = {
-      description = "Watch for an update that needs you";
+      description = "Watch for an update that needs you, or was applied live";
       wantedBy = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
-      pathConfig.PathChanged = "/run/desktop-update/pending";
+      pathConfig.PathChanged = [ "/run/desktop-update/pending" "/run/desktop-update/applied" ];
     };
     systemd.user.services.desktop-update-ask = {
-      description = "Ask for the logout or reboot an update needs";
+      description = "Announce an update, or ask for the logout or reboot it needs";
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe ask;
