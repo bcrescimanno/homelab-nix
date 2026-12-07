@@ -18,7 +18,7 @@
 #                      .github/workflows/lock-pin-fixup.yml runs
 #                      `refresh-pins caddy` on every Renovate lock PR and pushes
 #                      the fix onto it. By hand, run this script on the blocked
-#                      branch. The weekly run against main cannot see this case:
+#                      branch. The nightly run against main cannot see this case:
 #                      main's lock still matches main's hash.
 #
 # Usage:

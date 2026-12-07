@@ -16,7 +16,7 @@
 # It is now exposed as a flake output (`.#materialious`), which lets nix-update
 # compute `version`, `src.hash` and `npmDepsHash` on its own — the exact
 # objection that made this manual. scripts/refresh-pins does that, and
-# .github/workflows/refresh-pins.yml runs it weekly and opens a PR. That PR goes
+# .github/workflows/refresh-pins.yml runs it nightly and opens a PR. That PR goes
 # through the same required native builds as everything else, so a bump that
 # does not compile cannot merge.
 #
