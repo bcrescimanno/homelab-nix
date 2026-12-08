@@ -1,5 +1,5 @@
 # modules/desktop/apps.nix — apps, fonts, Steam.
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   # NVIDIA, Steam and others are unfree; scoped to the hosts importing this.
@@ -33,6 +33,21 @@
   # versioned name would vanish and Steam would quietly fall back to its default.
   # A game that must stay on one version: pkgs/proton-ge-pinned.nix.
   programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ];
+
+  # Gamescope's WSI layer, on any host that enables gamescope. Vulkan apps
+  # under gamescope then present to it directly over Wayland instead of
+  # through its Xwayland, as on Arch, whose gamescope package ships the layer;
+  # nixpkgs splits it into gamescope-wsi and programs.gamescope does not
+  # install it. Without it the MapleStory launcher on liquidark (Chromium on
+  # DXVK) ran a 58.8 fps fallback clock against Arch's 165, and its in-page
+  # cursor trailed the real one (2026-12-08). Installed through
+  # hardware.graphics, as Jovian does on terra, so Steam's runtime finds it
+  # for 32-bit games too (programs.steam.extraPackages reaches only 64-bit).
+  # It switches on only under gamescope, which sets ENABLE_GAMESCOPE_WSI=1.
+  hardware.graphics = lib.mkIf config.programs.gamescope.enable {
+    extraPackages = [ pkgs.gamescope-wsi ];
+    extraPackages32 = [ pkgs.pkgsi686Linux.gamescope-wsi ];
+  };
 
   # The terminal font dotfiles' Ghostty config names (home/terminal.nix).
   fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
