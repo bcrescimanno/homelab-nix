@@ -223,6 +223,15 @@ in
 
   programs.nix-ld.enable = true;
   programs.gamescope.enable = true;
+  # Gamescope's WSI layer, inside Steam's runtime. Vulkan apps under gamescope
+  # present to it directly over Wayland instead of through its Xwayland, as on
+  # Arch (the layer ships with Arch's gamescope; nixpkgs splits it out, and
+  # programs.gamescope does not install it). Without it the MapleStory
+  # launcher (Chromium on DXVK) ran a 58.8 fps fallback clock and its in-page
+  # cursor trailed the real one; Arch's Proton log showed the layer loaded in
+  # that launcher, NixOS's never had it (2026-12-08). On only under gamescope,
+  # which sets ENABLE_GAMESCOPE_WSI=1.
+  programs.steam.extraPackages = [ pkgs.gamescope-wsi ];
   programs.nh.enable = true;
 
   services.printing.enable = true;
