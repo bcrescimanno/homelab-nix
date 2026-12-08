@@ -90,18 +90,18 @@
 
 buildNpmPackage rec {
   pname = "materialious";
-  version = "1.19.5";
+  version = "1.19.10";
 
   src = fetchFromGitHub {
     owner = "Materialious";
     repo = "Materialious";
     tag = version;
-    hash = "sha256-Sl/PtfMmqfHJHlK1CPSLNUD1D+PG6YloDue6sFluWP8=";
+    hash = "sha256-yYMDZEqE+3X15ECmA6CLtIoIzWMT31nvZCgIentiJcQ=";
   };
 
   sourceRoot = "${src.name}/materialious";
 
-  npmDepsHash = "sha256-Dx0oKzGxYkf4WYpMNTqKwyPUHIJNt45X0Y/4hYjjlpM=";
+  npmDepsHash = "sha256-oHNvrHkXz/nid8KEfNegDPU6KzMbBXgbZ5o3EdaAt7E=";
 
   # WORKAROUND 1 — `sharp` (a devDependency reached via @capacitor/assets, and
   # used only to generate mobile app icons) has a postinstall that downloads a
