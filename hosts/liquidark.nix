@@ -63,6 +63,17 @@ in
     options = [ "_netdev" "nofail" "soft" "timeo=30" "retrans=2" "x-systemd.automount" ];
   };
 
+  # The music on that share, as ~/Music (mpd and rmpc read it there). Declared
+  # here, from the mount itself, so the link cannot outlive or miss a change to
+  # the mount; it used to be in dotfiles' machines/liquidark-nixos.nix, which
+  # had to know this host's mount point. force replaces an existing link, but
+  # never a real directory.
+  home-manager.users.brian.home.file."Music" = {
+    source = config.home-manager.users.brian.lib.file.mkOutOfStoreSymlink
+      "${config.fileSystems."/mnt/erebor/media".mountPoint}/music";
+    force = true;
+  };
+
   # ---------------------------------------------------------------------------
   # Hardware
   # ---------------------------------------------------------------------------
