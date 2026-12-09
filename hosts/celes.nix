@@ -29,7 +29,7 @@
 # carry-over and the first-boot checks.
 # ---------------------------------------------------------------------------
 
-{ config, lib, inputs, ... }:
+{ config, inputs, ... }:
 
 {
   imports = [
@@ -191,16 +191,9 @@
   # ---------------------------------------------------------------------------
   # Home Manager
   # ---------------------------------------------------------------------------
+  # Ghostty's font size and decoration for this panel live in dotfiles'
+  # machines/celes.nix with the rest of the Ghostty config.
   home-manager.users.brian = {
-    # The panel runs at 200%, where the shared 13pt (dotfiles terminal.nix) is
-    # too large. Appended, because Ghostty takes the last font-size. One size
-    # serves every screen, so text is smaller on an external at a lower scale.
-    # No decoration at all: no titlebar from KWin or from GTK.
-    home.file.".config/ghostty/config".text = lib.mkAfter ''
-      font-size = 11
-      window-decoration = none
-    '';
-
     imports = [ "${inputs.dotfiles}/machines/celes.nix" ];
   };
 
