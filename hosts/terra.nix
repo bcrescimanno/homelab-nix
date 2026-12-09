@@ -671,7 +671,7 @@ in
   # ---------------------------------------------------------------------------
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/terra.nix" ];
+    imports = [ inputs.dotfiles.homeModules.terra ];
   };
 
   system.stateVersion = "26.11";

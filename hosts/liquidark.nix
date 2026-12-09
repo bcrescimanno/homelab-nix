@@ -273,7 +273,7 @@ in
     secrets.attic_push_token = { };
   };
 
-  home-manager.users.brian.imports = [ "${inputs.dotfiles}/machines/liquidark-nixos.nix" ];
+  home-manager.users.brian.imports = [ inputs.dotfiles.homeModules.liquidark-nixos ];
 
   system.stateVersion = "27.05";
 }

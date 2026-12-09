@@ -162,7 +162,7 @@
   };
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/rivendell.nix" ];
+    imports = [ inputs.dotfiles.homeModules.rivendell ];
   };
 
   # ---------------------------------------------------------------------------
