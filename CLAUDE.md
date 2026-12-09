@@ -137,7 +137,11 @@ Note deploy-rs exits 0 even when activation fails, so `scripts/deploy` greps its
 
 ### Home Manager
 
-User dotfiles are managed via the `home-manager` NixOS module, pulling from the `github:bcrescimanno/dotfiles` flake. Each host imports its machine config (`machines/{pirateship,rivendell,mirkwood,orthanc}.nix`). Home Manager runs automatically as part of deployment — no separate `hm` invocation needed.
+User dotfiles are managed via the `home-manager` NixOS module (`modules/home-manager.nix`), pulling from the `github:bcrescimanno/dotfiles` flake. Each host imports its profile from that flake's **`homeModules`** output — `home-manager.users.brian.imports = [ inputs.dotfiles.homeModules.<host> ];` (liquidark's is `liquidark-nixos`) — which is the declared interface between the repos; never import a dotfiles file by path. Home Manager runs automatically as part of deployment — no separate `hm` invocation needed.
+
+**Never `home-manager switch` (or `hms`) on these hosts.** The running profile is the dotfiles module *plus* whatever homelab-nix adds under `home-manager.users.brian` (Konveyor, the Plasma panel, the Bitwarden autostart, the WiiM knob, ...); a standalone switch builds the dotfiles half alone and deletes the rest. dotfiles has no standalone configuration for these hosts and `hms` refuses on them. To try uncommitted dotfiles changes, rebuild the system with `--override-input dotfiles path:$HOME/code/dotfiles`.
+
+**Where user config goes:** a pure preference (fonts, keybinds, shell) belongs in dotfiles; user config that depends on something this repo installs or owns (a system package, a mount, a hardware device, a KWin effect) stays beside it here. dotfiles' CI evaluates every host's real profile through this flake (`check-homelab.sh`), so a dotfiles change that breaks a host fails on the dotfiles PR.
 
 ### Container Stack (arr-stack.nix)
 

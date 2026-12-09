@@ -194,7 +194,7 @@
   # Ghostty's font size and decoration for this panel live in dotfiles'
   # machines/celes.nix with the rest of the Ghostty config.
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/celes.nix" ];
+    imports = [ inputs.dotfiles.homeModules.celes ];
   };
 
   system.stateVersion = "26.11";
