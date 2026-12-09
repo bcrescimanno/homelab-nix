@@ -1,0 +1,28 @@
+--- a/src/effect/kwin/outputregistry.cpp
++++ b/src/effect/kwin/outputregistry.cpp
+@@ -86,6 +86,9 @@
+ {
+     QStringList names;
+     for (KWin::LogicalOutput *output : KWin::workspace()->outputs()) {
++        if (output->isPlaceholder()) {
++            continue;
++        }
+         names.append(output->name());
+     }
+     return names;
+@@ -113,6 +116,15 @@
+     QHash<QString, Layout::OutputInfo> current;
+     const QList<KWin::LogicalOutput *> outputs = KWin::workspace()->outputs();
+     for (KWin::LogicalOutput *output : outputs) {
++        // KWin stands in a 1920x1080 placeholder while no real output exists
++        // (an HDMI monitor dropping off the bus in DPMS or across suspend).
++        // Treating it as a monitor moves every workspace onto it, and KWin's
++        // own relocation of floating windows there is then adopted as their
++        // position, so they come back clamped into the bottom-right corner of
++        // the real output. Leave the workspaces orphaned until it returns.
++        if (output->isPlaceholder()) {
++            continue;
++        }
+         current.insert(output->name(), infoOf(output));
+     }
+     for (auto it = m_known.cbegin(); it != m_known.cend(); ++it) {
