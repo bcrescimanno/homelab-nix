@@ -64,6 +64,21 @@ stdenv.mkDerivation {
     sha256 = "0il8q3wxhny8jdi0dm60793asfzz97cvwpia272pzbrff2a48sx6";
   };
 
+  patches = [
+    # Ignore KWin's placeholder output. When the only monitor drops off the bus
+    # (liquidark's HDMI on every suspend/resume and DPMS-off), KWin swaps in a
+    # 1920x1080 "Placeholder-1" for ~2 s. Konveyor moved every workspace onto
+    # it, adopted KWin's relocation of each floating window there as the
+    # window's own position (adoptFloatingGeometry), and scaled that back up
+    # when the real output returned: Steam, Bitwarden & co. ended up clamped
+    # into the bottom-right corner with 75 px showing. Without the placeholder
+    # the workspaces wait as orphans (an engine state Konveyor already has for
+    # "no outputs"), floating positions stay untouched, and they return
+    # exactly where they were. Unfixed upstream as of 2026-12-09 — drop when a
+    # bump makes this fail to apply because upstream skips placeholders too.
+    ./konveyor-ignore-placeholder-output.patch
+  ];
+
   postPatch = ''
     substituteInPlace src/effect/plugin/metadata.json \
       --replace-fail '"EnabledByDefault": false' '"EnabledByDefault": true'
