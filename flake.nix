@@ -364,13 +364,7 @@
         })
         disko.nixosModules.disko
         sops-nix.nixosModules.sops
-        home-manager.nixosModules.home-manager
-        {
-          nixpkgs.overlays = piOverlays;
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "backup";
-        }
+        { nixpkgs.overlays = piOverlays; }
         ./modules/base.nix
         ./modules/backup.nix
       ] ++ extraModules;
@@ -464,13 +458,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/backup.nix
           ./modules/monitoring.nix
@@ -494,14 +482,8 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
           inputs.jovian.nixosModules.default
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/backup.nix
           ./modules/emulation.nix
@@ -518,13 +500,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/laptop-update.nix
           ./modules/desktop
@@ -539,13 +515,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/desktop
           ./modules/desktop-update.nix
