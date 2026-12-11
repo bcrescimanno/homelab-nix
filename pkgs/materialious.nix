@@ -90,13 +90,13 @@
 
 buildNpmPackage rec {
   pname = "materialious";
-  version = "1.19.10";
+  version = "1.19.12";
 
   src = fetchFromGitHub {
     owner = "Materialious";
     repo = "Materialious";
     tag = version;
-    hash = "sha256-yYMDZEqE+3X15ECmA6CLtIoIzWMT31nvZCgIentiJcQ=";
+    hash = "sha256-+J3CGE4q7xCNR+caytFaIFKGy397+C/4pNdTpJaxPkw=";
   };
 
   sourceRoot = "${src.name}/materialious";
