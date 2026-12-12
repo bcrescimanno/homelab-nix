@@ -7,8 +7,8 @@
 # the left (hosts/aurynna.nix). Overview is on the top-left hot corner and
 # Meta+W, which are Plasma's defaults.
 #
-# Look: WhiteSur (nixpkgs' whitesur-kde and whitesur-icon-theme; the login
-# screen is Breeze, see below), set as defaults in /etc/xdg rather than by applying its Global Theme. Applying that
+# Look: WhiteSur (nixpkgs' whitesur-kde, patched for its login screen, and
+# whitesur-icon-theme), set as defaults in /etc/xdg rather than by applying its Global Theme. Applying that
 # would also run its panel layout, which needs a clock widget nixpkgs does not
 # have and has no dock. Defaults, not locked: System Settings can change any of
 # it. The cursor is the macOS one, locked, from modules/desktop/plasma.nix.
@@ -32,7 +32,11 @@
 { config, lib, pkgs, ... }:
 
 let
-  whitesur = pkgs.whitesur-kde;
+  # Patched for its login screen on Plasma 6.8: ../pkgs/whitesur-kde-sddm-plasma-6.8.patch
+  # (upstream PR #132, unmerged). Tracked in flake.nix's overlayWorkarounds.
+  whitesur = pkgs.whitesur-kde.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../pkgs/whitesur-kde-sddm-plasma-6.8.patch ];
+  });
 
   # setForeignShortcutKeys replaces an action's whole key list, so each line
   # gives every key the action should keep. Key codes are Qt's (qnamespace.h).
@@ -106,12 +110,21 @@ in
     NaturalScroll=true
   '';
 
-  # The login screen stays Breeze. WhiteSur's SDDM theme (2024-11-18) uses
-  # VirtualKeyboardLoader from org.kde.breeze.components, which Plasma 6.8 no
-  # longer has: "Main.qml:316:9: VirtualKeyboardLoader is not a type" at the
-  # first boot (2026-12-12), and nobody could log in. Try it again only when
-  # whitesur-kde has a newer release, and test it with sddm-greeter --test-mode
-  # before deploying.
+  # The login screen, in the same theme. Unpatched, it failed at the first boot
+  # (2026-12-12): "Main.qml:316:9: VirtualKeyboardLoader is not a type",
+  # because Plasma 6.8 dropped that component, and nobody could log in. The
+  # patch above moves it to KWinVirtualKeyboard. extraPackages: the QML imports
+  # Breeze's own theme does not already pull in, plus nixpkgs' advice for
+  # these themes (plasma-desktop, qtsvg for the .svgz icons).
+  #
+  # Before changing the theme or the patch, load it offscreen as the greeter
+  # would; a QML error prints there instead of on the login screen:
+  #   QT_QPA_PLATFORM=offscreen <sddm>/bin/sddm-greeter-qt6 --test-mode \
+  #     --theme <system>/sw/share/sddm/themes/WhiteSur-light
+  services.displayManager.sddm = {
+    theme = "WhiteSur-light";
+    extraPackages = with pkgs.kdePackages; [ qt5compat plasma5support plasma-desktop qtsvg ];
+  };
 
   home-manager.users = lib.genAttrs config.desktop.users (_: { lib, ... }: {
     # Kvantum's theme choice. Seeded, not linked: Kvantum Manager writes this
