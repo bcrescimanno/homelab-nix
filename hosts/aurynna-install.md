@@ -81,6 +81,7 @@ Log in as heather (then once as brian, who gets the same layout).
 - [ ] **Mouse.** Natural scrolling on the Orochi V2. Ask Heather whether she wants it: System Settings → Mouse → Invert scroll direction.
 - [ ] **Razer.** `systemctl --user status openrazer-daemon` (heather), and the Tartarus works. Rebuild her input-remapper profiles with Heather (the Input Remapper app).
 - [ ] **Steam, Lutris, WowUp, Discord** start; one game launches on the 4070.
+- [ ] **GTK theme and fonts.** After a re-login, Firefox draws with WhiteSur-Light (`journalctl --user -u aurynna-gtk-theme` shows it ran), and menus, title bars and Firefox's UI are in Inter.
 
 ## 5. Updates
 
@@ -91,8 +92,6 @@ Log in as heather (then once as brian, who gets the same layout).
 ## Not carried over yet
 
 These need deciding:
-- **WhiteSur GTK theme** for Firefox and other GTK apps (nixpkgs `whitesur-gtk-theme`). They follow Breeze for now.
-- **A macOS-like UI font** (Inter is the usual free stand-in for SF Pro).
 - **macOS screenshot keys** (Meta+Shift+3/4/5). Left out until it is verified how KWin matches Shift+digit keys; Print and Meta+Shift+Print work.
 - **Windows fonts.** Arch had `ttf-ms-win11-auto`. `pkgs/ms-win11-fonts.nix` needs a manual store add (see its header).
 - **MSI Mystic Light / Razer lighting UI** (OpenRGB, Polychromatic). Arch had neither.
