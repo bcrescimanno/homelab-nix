@@ -7,8 +7,8 @@
 # the left (hosts/aurynna.nix). Overview is on the top-left hot corner and
 # Meta+W, which are Plasma's defaults.
 #
-# Look: WhiteSur (nixpkgs' whitesur-kde and whitesur-icon-theme), set as
-# defaults in /etc/xdg rather than by applying its Global Theme. Applying that
+# Look: WhiteSur (nixpkgs' whitesur-kde and whitesur-icon-theme; the login
+# screen is Breeze, see below), set as defaults in /etc/xdg rather than by applying its Global Theme. Applying that
 # would also run its panel layout, which needs a clock widget nixpkgs does not
 # have and has no dock. Defaults, not locked: System Settings can change any of
 # it. The cursor is the macOS one, locked, from modules/desktop/plasma.nix.
@@ -106,12 +106,12 @@ in
     NaturalScroll=true
   '';
 
-  # The login screen, in the same theme. It is Qt 6 QML, built on Breeze's SDDM
-  # components; the two imports Breeze's own theme does not already pull in:
-  services.displayManager.sddm = {
-    theme = "WhiteSur-light";
-    extraPackages = [ pkgs.kdePackages.qt5compat pkgs.kdePackages.plasma5support ];
-  };
+  # The login screen stays Breeze. WhiteSur's SDDM theme (2024-11-18) uses
+  # VirtualKeyboardLoader from org.kde.breeze.components, which Plasma 6.8 no
+  # longer has: "Main.qml:316:9: VirtualKeyboardLoader is not a type" at the
+  # first boot (2026-12-12), and nobody could log in. Try it again only when
+  # whitesur-kde has a newer release, and test it with sddm-greeter --test-mode
+  # before deploying.
 
   home-manager.users = lib.genAttrs config.desktop.users (_: { lib, ... }: {
     # Kvantum's theme choice. Seeded, not linked: Kvantum Manager writes this

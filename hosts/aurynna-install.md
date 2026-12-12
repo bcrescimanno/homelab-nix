@@ -56,7 +56,7 @@ nixos-anywhere needs root on the target, and Arch's sudo asks for a password. Ar
 ## 3. First boot
 
 - [ ] **Boot menu and splash.** Is systemd-boot's menu legible? If it is huge and blurry, set `boot.loader.systemd-boot.consoleMode = "max"` as on liquidark. Is the Plymouth logo a sensible size at `DeviceScale=2`? Change it in `hosts/aurynna.nix` if not.
-- [ ] **Login screen.** SDDM shows the WhiteSur-light theme. If it shows an error or falls back to a plain theme, delete the `theme` line in `hosts/aurynna-plasma.nix` (Breeze is the default) and note it in the log.
+- [x] **Login screen.** WhiteSur-light failed (`Main.qml:316:9: VirtualKeyboardLoader is not a type`: Plasma 6.8 dropped that component). Now Breeze, the default. See the log.
 - [ ] **Secrets.** Both accounts can log in at SDDM, and `ls /run/secrets/` shows `attic_push_token`.
 - [ ] **GPU.** `nvidia-smi` lists the card, `journalctl -k -b | grep -c Xid` prints 0, and KWin renders on the NVIDIA card:
   ```bash
@@ -107,3 +107,6 @@ Note anything that went differently from the steps above, with the date.
 
 - **Prepared:** BIOS done (Secure Boot off; the riser slot capped at PCIe Gen 3). Afterwards no Xid, and `nvidia-smi` saw the card. Heather's hash was added, checked as well-formed yescrypt and decryptable with the host key.
 - **First nixos-anywhere run aborted at "Gathering machine facts"** with `no cpio command found`. Installed `cpio` with pacman (2.15) and re-ran. That step is now in section 2.
+- **The installer took a new DHCP lease.** After the kexec it came up on 10.0.1.188, not 10.0.1.187, and nixos-anywhere waited on the old address until it gave up. Found by MAC (`nmap -sn` then `ip neigh`), and resumed with `--phases disko,install,reboot root@10.0.1.188`; the installer has no brian account. The `ignoring substitute … from 'local'` warnings during the copy are harmless. The installed system took 10.0.1.187 again.
+- **First boot:** no failed units, secrets decrypted, the 4070 SUPER on driver 620.73 with no Xid and the Gen 3 cap held. The splash was too quick to judge.
+- **The WhiteSur SDDM theme broke the login screen** (`Main.qml:316:9: VirtualKeyboardLoader is not a type`). Switched to Breeze.
