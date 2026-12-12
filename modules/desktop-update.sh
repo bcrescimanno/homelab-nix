@@ -40,9 +40,11 @@ needs() {
 
   if same "$current" "$new"; then echo none; return; fi
 
-  # Read once, when a session starts: KDE's defaults, the environment, KWin plugins.
-  for part in etc/xdg etc/set-environment etc/pam/environment \
-    etc/profiles/per-user/brian/etc/profile.d/hm-session-vars.sh \
+  # Read once, when a session starts: KDE's defaults, the environment, KWin
+  # plugins, and each account's Home Manager session variables.
+  local hm=() u
+  for u in $USERS; do hm+=("etc/profiles/per-user/$u/etc/profile.d/hm-session-vars.sh"); done
+  for part in etc/xdg etc/set-environment etc/pam/environment "${hm[@]}" \
     sw/lib/qt-6/plugins/kwin; do
     if [[ ! -e $current/$part && ! -e $new/$part ]]; then continue; fi
     if ! diff -rq "$current/$part" "$new/$part" >/dev/null 2>&1; then
@@ -56,13 +58,13 @@ needs() {
 # One line per thing that a reboot would interrupt. A locked desktop counts;
 # the login screen does not.
 sessions() {
-  local id class
+  local id class u
   loginctl list-sessions --no-legend | while read -r id _; do
     class=$(loginctl show-session "$id" -p Class --value) || continue
     if [[ $class == user* ]]; then echo "session $id"; fi
   done
   # These outlive the session they were started from.
-  pgrep -u brian -l 'tmux|claude' || true
+  for u in $USERS; do pgrep -u "$u" -l 'tmux|claude' || true; done
 }
 
 # True if nobody is at the desk: no desktop, or every desktop is locked.

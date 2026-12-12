@@ -159,7 +159,7 @@ in
   # ---------------------------------------------------------------------------
   desktop = {
     panelScript = ./liquidark-panel.js;
-    konveyorConfig = ./liquidark-konveyor.kdl;
+    konveyor.config = ./liquidark-konveyor.kdl;
   };
 
   # Focus follows the mouse, KWin's way: focus moves when the pointer enters a

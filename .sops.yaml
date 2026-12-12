@@ -5,6 +5,9 @@ keys:
   - &orthanc age170fgg0z30vu0as5q08eawyy0n30k6lnswq7ufe9zutfzwftxfs5s0dsvvu
   - &terra age1lxtggudpt3j3273ptex3xcl5xmfzsgmsyc4778axqn00x98404hselhpkt
   - &celes age1586w2hnd9qq7mhf6ccvh99wjyw7zv9f2cwkz6w6dry5ntp6ph3gsrjnxgj
+  # aurynna's host key. Its private half reaches the machine only through
+  # nixos-anywhere --extra-files (hosts/aurynna-install.md).
+  - &aurynna age198myqpp8v5f6d4twsyyyyy8ht5gy4c8h6t8cv6pj8k3vqhwueg8q6wsp9l
   # liquidark's own key as a NixOS host. Not the admin key below.
   - &liquidark-host age1v7r4hctlgem0zx2am74dcq734ej53k5e6gqxtenu8ql7xunhmg9spqx0jy
   # Admin recipients. liquidark is the working key; backup's private half is
@@ -53,5 +56,11 @@ creation_rules:
     key_groups:
       - age:
         - *liquidark-host
+        - *liquidark
+        - *backup
+  - path_regex: secrets/aurynna.yaml$
+    key_groups:
+      - age:
+        - *aurynna
         - *liquidark
         - *backup

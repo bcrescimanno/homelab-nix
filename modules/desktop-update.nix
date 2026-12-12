@@ -1,4 +1,4 @@
-# modules/desktop-update.nix — nightly updates for a desktop that sleeps (liquidark)
+# modules/desktop-update.nix — nightly updates for a desktop that sleeps (liquidark, aurynna)
 #
 # Wakes the machine at 05:30, builds main, and then, depending on what changed:
 #
@@ -40,6 +40,8 @@ let
       HOST = config.networking.hostName;
       REMOTE = "bcrescimanno/homelab-nix";
       AUTO_REBOOT = if cfg.autoReboot then "yes" else "no";
+      # The people who log in here (brian; on aurynna also heather).
+      USERS = toString (lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users));
     };
     text = builtins.readFile ./desktop-update.sh;
   };
