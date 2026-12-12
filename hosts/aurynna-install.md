@@ -56,7 +56,7 @@ nixos-anywhere needs root on the target, and Arch's sudo asks for a password. Ar
 ## 3. First boot
 
 - [ ] **Boot menu and splash.** Is systemd-boot's menu legible? If it is huge and blurry, set `boot.loader.systemd-boot.consoleMode = "max"` as on liquidark. Is the Plymouth logo a sensible size at `DeviceScale=2`? Change it in `hosts/aurynna.nix` if not.
-- [x] **Login screen.** WhiteSur-light failed (`Main.qml:316:9: VirtualKeyboardLoader is not a type`: Plasma 6.8 dropped that component). Now Breeze, the default. See the log.
+- [ ] **Login screen.** WhiteSur-light failed at first (`Main.qml:316:9: VirtualKeyboardLoader is not a type`: Plasma 6.8 dropped that component), then Breeze, now WhiteSur again with upstream PR #132's fix (`pkgs/whitesur-kde-sddm-plasma-6.8.patch`). Check that it shows the WhiteSur login, that typing a password works, and that Caps Lock shows its notice.
 - [ ] **Secrets.** Both accounts can log in at SDDM, and `ls /run/secrets/` shows `attic_push_token`.
 - [ ] **GPU.** `nvidia-smi` lists the card, `journalctl -k -b | grep -c Xid` prints 0, and KWin renders on the NVIDIA card:
   ```bash
@@ -110,3 +110,4 @@ Note anything that went differently from the steps above, with the date.
 - **The installer took a new DHCP lease.** After the kexec it came up on 10.0.1.188, not 10.0.1.187, and nixos-anywhere waited on the old address until it gave up. Found by MAC (`nmap -sn` then `ip neigh`), and resumed with `--phases disko,install,reboot root@10.0.1.188`; the installer has no brian account. The `ignoring substitute … from 'local'` warnings during the copy are harmless. The installed system took 10.0.1.187 again.
 - **First boot:** no failed units, secrets decrypted, the 4070 SUPER on driver 620.73 with no Xid and the Gen 3 cap held. The splash was too quick to judge.
 - **The WhiteSur SDDM theme broke the login screen** (`Main.qml:316:9: VirtualKeyboardLoader is not a type`). Switched to Breeze.
+- **WhiteSur's login screen restored** with upstream PR #132's `Main.qml` change (VirtualKeyboardLoader → `KWinVirtualKeyboard`), applied to `WhiteSur-6.2`, which is what nixpkgs installs. Checked offscreen in aurynna's own wrapped `sddm-greeter-qt6 --test-mode`: unpatched, it reproduces the error and falls back to the embedded theme; patched, it loads. Two `TypeError`s left in test mode (Caps Lock via the keystate engine, `keyboard.layouts`) are in lines the patch doesn't touch, with no keyboard backend in that harness.

@@ -287,6 +287,14 @@
           droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.wineWow64Packages.staging.version "11.23";
           note = "nixpkgs' 11.21 can't read liquidark's CD drives; droppable (delete pkgs/wine-staging.nix) once nixpkgs has 11.23";
         };
+        # Not an overlay: the override in hosts/aurynna-plasma.nix.
+        whitesur-kde-sddm-plasma-6-8 = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs: pkgs.whitesur-kde.version != "2024-11-18";
+          note = "WhiteSur's SDDM theme needs VirtualKeyboardLoader, gone in Plasma 6.8 (upstream PR #132). A new whitesur-kde release only MAY carry the fix: check it has sddm/WhiteSur-6.8, then delete the override and pkgs/whitesur-kde-sddm-plasma-6.8.patch";
+        };
         glances = {
           arch = "aarch64";
           flaky = false;
