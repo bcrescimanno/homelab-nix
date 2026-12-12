@@ -16,11 +16,24 @@ const mark = p => {
     p.currentConfigGroup = [];
     p.writeConfig("aurynnaLayout", layout);
 };
-const panelAt = where => panels().find(p => p.location === where) || (() => {
-    const p = new Panel;
-    p.location = where;
-    return p;
-})();
+const hasKickoff = p => p.widgets("org.kde.plasma.kickoff").length > 0;
+
+// Wait for Plasma's own first-login panel. The service starts as soon as
+// plasmashell is on D-Bus, before that panel exists; building then made a
+// second bottom panel, and Plasma's default one landed over the dock
+// (heather, 2026-12-12). Throwing retries in 5 s.
+if (!panels().some(p => marked(p) || hasKickoff(p))) {
+    throw new Error("Plasma has not laid out its default panel yet");
+}
+
+// A panel already built by this script first, then any other at that edge.
+const panelAt = where =>
+    panels().find(p => p.location === where && marked(p)) ||
+    panels().find(p => p.location === where) || (() => {
+        const p = new Panel;
+        p.location = where;
+        return p;
+    })();
 
 // The menu bar: launcher (where the Apple menu is), the focused app's menus,
 // then the tray and clock at the right. Full width, never hides.
@@ -67,6 +80,13 @@ if (!marked(dock)) {
     dock.addWidget("org.kde.plasma.trash");
     mark(dock);
 }
+
+// Plasma's default panel left beside the dock by that race: unmarked, at the
+// bottom, with a Kickoff in it. The dock has no Kickoff, so this never matches
+// the dock itself.
+panels()
+    .filter(p => p.location === "bottom" && !marked(p) && hasKickoff(p))
+    .forEach(p => p.remove());
 
 // WhiteSur's wallpaper, once per desktop; a wallpaper chosen later stays.
 desktops().forEach(desktop => {
