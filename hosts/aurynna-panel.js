@@ -54,7 +54,8 @@ if (!marked(top)) {
     mark(top);
 }
 
-// The dock. On first login this is the panel Plasma made, which is rebuilt:
+// The dock. A bottom panel Plasma made at first login is rebuilt into it
+// (Breeze's layout has one; WhiteSur's, the default now, has only a top one):
 // Application Dashboard (Launchpad), pinned apps that also show what is open,
 // and the Trash. Centred, as wide as its icons, floating; windows stop at it
 // rather than going under, as with macOS's dock when it is not hidden.

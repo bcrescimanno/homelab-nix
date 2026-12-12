@@ -8,10 +8,17 @@
 # Meta+W, which are Plasma's defaults.
 #
 # Look: WhiteSur (nixpkgs' whitesur-kde, patched for its login screen, and
-# whitesur-icon-theme), set as defaults in /etc/xdg rather than by applying its Global Theme. Applying that
-# would also run its panel layout, which needs a clock widget nixpkgs does not
-# have and has no dock. Defaults, not locked: System Settings can change any of
-# it. The cursor is the macOS one, locked, from modules/desktop/plasma.nix.
+# whitesur-icon-theme), named as the default Global Theme. Not applied:
+# startplasma writes the default theme's settings into ~/.config/kdedefaults at
+# every login, and that directory outranks /etc/xdg. So defaults placed in
+# /etc/xdg lost to Breeze's (2026-12-12), and the only way to make a theme the
+# default is to name it. That writes WhiteSur's colours, icons, Kvantum style,
+# Plasma theme, title bars and splash, and no layout for an existing account
+# (Defaults mode applies none). A new account's first layout does come from it
+# (one top panel, with a clock widget nixpkgs lacks), which ./aurynna-panel.js
+# rebuilds into the menu bar before adding the dock. Choosing another
+# Global Theme in System Settings still works. The cursor (macOS) and the
+# button layout stay locked from modules/desktop/plasma.nix, ahead of either.
 #
 # Keys: copy, paste and the rest stay Ctrl, as in every Linux app and game. The
 # key beside the space bar is Meta (the S98 Pro is in Mac mode: it reports
@@ -77,29 +84,10 @@ in
     pkgs.kdePackages.qtstyleplugin-kvantum # WhiteSur's widget style is a Kvantum theme
   ];
 
-  # Colours: a colour scheme is kdeglobals groups, and naming it alone
-  # (ColorScheme=) recolours nothing until something applies it, so the scheme
-  # file itself is the default. The later [KDE] group adds to the file's.
-  environment.etc."xdg/kdeglobals".text = builtins.readFile "${whitesur}/share/color-schemes/WhiteSur.colors" + ''
-
-    [Icons]
-    Theme=WhiteSur
-
+  # The default Global Theme (see the header). Read by startplasma at login.
+  environment.etc."xdg/kdeglobals".text = ''
     [KDE]
-    widgetStyle=kvantum
-  '';
-
-  environment.etc."xdg/plasmarc".text = ''
-    [Theme]
-    name=WhiteSur
-  '';
-
-  # After modules/desktop/plasma.nix's locked button layout, in the same group.
-  environment.etc."xdg/kwinrc".text = lib.mkAfter ''
-
-    [org.kde.kdecoration2]
-    library=org.kde.kwin.aurorae
-    theme=__aurorae__svg__WhiteSur
+    LookAndFeelPackage=com.github.vinceliuice.WhiteSur
   '';
 
   # Natural scrolling on the Orochi V2 (1532:0094), as macOS does by default.
