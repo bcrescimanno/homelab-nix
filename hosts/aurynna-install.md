@@ -40,6 +40,10 @@ nixos-anywhere needs root on the target, and Arch's sudo asks for a password. Ar
 - [ ] ```bash
   ssh -t brian@10.0.1.187 'echo "brian ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/99-nixos-anywhere'
   ```
+- [x] **`cpio` on Arch.** The kexec step repacks an initrd on the target (your SSH key, the network settings) and aborts with `no cpio command found, but required to build the new initrd` without it. Arch doesn't install it by default:
+  ```bash
+  ssh brian@10.0.1.187 'sudo pacman -S --needed cpio'
+  ```
 - [ ] Install. The closure builds on liquidark (same architecture) and is copied over the wire. The machine kexecs into the installer, partitions, installs and reboots by itself:
   ```bash
   nix run github:nix-community/nixos-anywhere -- \
@@ -98,3 +102,8 @@ These need deciding:
 ## Log
 
 Note anything that went differently from the steps above, with the date.
+
+### 2026-12-12 — install
+
+- **Prepared:** BIOS done (Secure Boot off; the riser slot capped at PCIe Gen 3). Afterwards no Xid, and `nvidia-smi` saw the card. Heather's hash was added, checked as well-formed yescrypt and decryptable with the host key.
+- **First nixos-anywhere run aborted at "Gathering machine facts"** with `no cpio command found`. Installed `cpio` with pacman (2.15) and re-ran. That step is now in section 2.
