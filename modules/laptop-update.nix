@@ -78,6 +78,32 @@ let
     }
   '';
 
+  # "Restart to finish updating", as a critical notification: it stays until
+  # dismissed. A normal one showed for a few seconds once, after staging, and
+  # was missed (2026-12-12). Run in brian's session by homelab-stage after it
+  # stages, and again at every login and unlock by update-ready-unlock, until
+  # the reboot. Quiet while the screen is locked (the unlock asks), and it
+  # replaces its own previous notice instead of stacking one per unlock.
+  readyAsk = pkgs.writeShellApplication {
+    name = "update-ready-ask";
+    runtimeInputs = [ pkgs.coreutils pkgs.diffutils pkgs.glib pkgs.libnotify ];
+    text = ''
+      ${pendingFn}
+      if ! reboot_pending; then exit 0; fi
+      locked=$(gdbus call --session --dest org.freedesktop.ScreenSaver \
+        --object-path /ScreenSaver --method org.freedesktop.ScreenSaver.GetActive) || locked=""
+      if [[ $locked == "(true,)" ]]; then exit 0; fi
+
+      idfile=''${XDG_RUNTIME_DIR:-/run/user/$UID}/update-ready-id
+      replace=()
+      if [[ -s $idfile ]]; then replace=(-r "$(< "$idfile")"); fi
+      notify-send -p -u critical -a update "''${replace[@]}" \
+        "Restart to finish updating" \
+        "An update is installed and takes effect at the next restart." > "$idfile.new"
+      mv "$idfile.new" "$idfile"
+    '';
+  };
+
   update = pkgs.writeShellApplication {
     name = "update";
     runtimeInputs = [ config.programs.nh.package pkgs.coreutils pkgs.diffutils ];
@@ -174,10 +200,10 @@ let
     ];
     text = ''
       state=/var/lib/homelab-upgrade
-      tell() {
+      ask() {
         runuser -u brian -- env XDG_RUNTIME_DIR=/run/user/1000 \
           DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
-          notify-send -a update "$1" "$2" || true
+          ${lib.getExe readyAsk} || true
       }
 
       # NMMetered: 1 = yes, 3 = guessed yes.
@@ -215,10 +241,7 @@ let
       echo "$rev" > "$state/staged"
       rm -f "$state/failed"
 
-      ${pendingFn}
-      if reboot_pending; then
-        tell "Update ready" "It takes effect at the next reboot."
-      fi
+      ask
     '';
   };
 
@@ -262,6 +285,28 @@ in
     };
   };
   systemd.timers.homelab-upgrade.timerConfig.OnCalendar = lib.mkForce "00/2:00";
+
+  systemd.user.services.update-ready-unlock = {
+    description = "Ask for the restart a staged update needs, at login and every unlock";
+    unitConfig.ConditionUser = "brian";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    path = [ pkgs.glib pkgs.coreutils ];
+    script = ''
+      ${lib.getExe readyAsk} || true
+      gdbus monitor --session --dest org.freedesktop.ScreenSaver --object-path /ScreenSaver |
+        while IFS= read -r line; do
+          case $line in
+            *ActiveChanged*false*) sleep 2; ${lib.getExe readyAsk} || true ;;
+          esac
+        done
+    '';
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 5;
+    };
+  };
 
   systemd.user.services.update-reminder = {
     description = "Remind when this system is well behind main";
