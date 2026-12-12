@@ -20,6 +20,21 @@
 # Global Theme in System Settings still works. The cursor (macOS) and the
 # button layout stay locked from modules/desktop/plasma.nix, ahead of either.
 #
+# GTK apps (Firefox above all) get WhiteSur-Light. Plasma's GTK sync (the
+# gtkconfig kded module) keeps the theme name in the user's own
+# ~/.config/gtk-3.0/settings.ini, written as Breeze at first login, so no
+# system default can reach it. It is set once per version, below, through
+# that module's setGtkTheme: the call System Settings → Application Style →
+# GTK makes, which updates GTK 2/3/4, gsettings and xsettings together.
+#
+# Fonts: Inter, the usual free stand-in for SF Pro, everywhere Plasma has a UI
+# font, and DejaVu Sans Mono (which Apple's Menlo is derived from) as the
+# fixed-width one. Plasma's GTK sync passes both on to GTK apps, and
+# fontconfig's defaults make them Firefox's sans-serif and monospace (and so
+# what web pages asking for system-ui get). Defaults, not locked: System
+# Settings → Text & Fonts. Global Themes carry no fonts, so kdedefaults
+# does not override these.
+#
 # Keys: copy, paste and the rest stay Ctrl, as in every Linux app and game. The
 # key beside the space bar is Meta (the S98 Pro is in Mac mode: it reports
 # Apple's 05ac:024f, so Linux sees Command as Meta), and Meta does what Command
@@ -76,18 +91,70 @@ let
     keys kwin "Kill Window" KWin "Kill Window" \
       $((META | CTRL | ESC)) $((META | ALT | ESC))
   '';
+
+  gtkTheme = pkgs.writeShellScript "aurynna-gtk-theme" ''
+    ${pkgs.systemd}/bin/busctl --user call org.kde.kded6 /modules/gtkconfig \
+      org.kde.GtkConfig setGtkTheme s WhiteSur-Light
+  '';
+
+  # A user service that runs `script` once per version of it, then stays out
+  # of the way: what it set is the user's to change afterwards.
+  once = { name, description, after, script }: {
+    Unit = {
+      Description = description;
+      After = after;
+      PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 10;
+    };
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Restart = "on-failure"; # the session's services may not be up yet
+      RestartSec = 5;
+      ExecStart = pkgs.writeShellScript "${name}-once" ''
+        stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/${name}"
+        if [[ -e $stamp && $(<"$stamp") == ${script} ]]; then exit 0; fi
+        ${script} || exit 1
+        ${pkgs.coreutils}/bin/mkdir -p "''${stamp%/*}"
+        echo ${script} > "$stamp"
+      '';
+    };
+    Install.WantedBy = [ "plasma-workspace.target" ];
+  };
+
+  # QFont::toString() as Qt 6.12 writes it (KConfig's Font type).
+  font = family: size: styleHint: "${family},${toString size},-1,${toString styleHint},400,0,0,0,0,0,0,0,0,0,0,1,,0,0";
+  ui = font "Inter" 10 0;
 in
 {
   environment.systemPackages = [
     whitesur
     pkgs.whitesur-icon-theme
     pkgs.kdePackages.qtstyleplugin-kvantum # WhiteSur's widget style is a Kvantum theme
+    pkgs.whitesur-gtk-theme
   ];
 
-  # The default Global Theme (see the header). Read by startplasma at login.
+  fonts.packages = [ pkgs.inter pkgs.dejavu_fonts ];
+  fonts.fontconfig.defaultFonts = {
+    sansSerif = [ "Inter" ];
+    monospace = [ "DejaVu Sans Mono" ];
+  };
+
+  # The default Global Theme (header), and the fonts.
   environment.etc."xdg/kdeglobals".text = ''
     [KDE]
     LookAndFeelPackage=com.github.vinceliuice.WhiteSur
+
+    [General]
+    font=${ui}
+    menuFont=${ui}
+    toolBarFont=${ui}
+    smallestReadableFont=${font "Inter" 8 0}
+    fixed=${font "DejaVu Sans Mono" 10 2}
+
+    [WM]
+    activeFont=${ui}
   '';
 
   # Natural scrolling on the Orochi V2 (1532:0094), as macOS does by default.
@@ -125,29 +192,18 @@ in
       fi
     '';
 
-    # The Meta shortcuts above, once per version of the script, like the panel.
-    systemd.user.services.aurynna-shortcuts = {
-      Unit = {
-        Description = "Apply aurynna's macOS-style global shortcuts";
-        After = [ "plasma-kglobalaccel.service" "plasma-plasmashell.service" ];
-        PartOf = [ "graphical-session.target" ];
-        StartLimitIntervalSec = 300;
-        StartLimitBurst = 10;
-      };
-      Service = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        Restart = "on-failure"; # kglobalaccel may not have its components yet
-        RestartSec = 5;
-        ExecStart = pkgs.writeShellScript "aurynna-shortcuts-once" ''
-          stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/aurynna-shortcuts"
-          if [[ -e $stamp && $(<"$stamp") == ${shortcuts} ]]; then exit 0; fi
-          ${shortcuts} || exit 1
-          ${pkgs.coreutils}/bin/mkdir -p "''${stamp%/*}"
-          echo ${shortcuts} > "$stamp"
-        '';
-      };
-      Install.WantedBy = [ "plasma-workspace.target" ];
+    # The Meta shortcuts and the GTK theme above, each once per version.
+    systemd.user.services.aurynna-shortcuts = once {
+      name = "aurynna-shortcuts";
+      description = "Apply aurynna's macOS-style global shortcuts";
+      after = [ "plasma-kglobalaccel.service" "plasma-plasmashell.service" ];
+      script = shortcuts;
+    };
+    systemd.user.services.aurynna-gtk-theme = once {
+      name = "aurynna-gtk-theme";
+      description = "Set aurynna's GTK theme to WhiteSur-Light";
+      after = [ "plasma-kded6.service" ];
+      script = gtkTheme;
     };
   });
 }
