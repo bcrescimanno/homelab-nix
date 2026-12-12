@@ -524,6 +524,21 @@
         specialArgs = { inherit inputs r2AccountId brianSshKey; };
       };
 
+      # Heather's desktop. See hosts/aurynna.nix.
+      aurynna = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          sops-nix.nixosModules.sops
+          { nixpkgs.overlays = commonOverlays; }
+          ./modules/base.nix
+          ./modules/desktop
+          ./modules/desktop-update.nix
+          ./hosts/aurynna.nix
+        ];
+        specialArgs = { inherit inputs r2AccountId brianSshKey; };
+      };
+
       # Custom installer ISO for orthanc (x86_64).
       # Build: nix build .#nixosConfigurations.orthanc-installer.config.system.build.isoImage
       # Write:  sudo dd if=result/iso/*.iso of=/dev/sdX bs=4M status=progress oflag=sync

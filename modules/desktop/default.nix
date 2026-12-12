@@ -1,4 +1,4 @@
-# modules/desktop — the Plasma desktop, shared by celes and (planned) liquidark.
+# modules/desktop — the Plasma desktop, shared by celes, liquidark and aurynna.
 #
 # What to edit for what:
 #   keys                     konveyor-keys.kdl   (Konveyor's format, not Nix)
@@ -24,15 +24,31 @@
     ./plasma.nix
   ];
 
-  # Each host sets these two, in hosts/<host>.nix.
+  # Each host sets panelScript, in hosts/<host>.nix; the rest have defaults.
   options.desktop = {
     panelScript = lib.mkOption {
       type = lib.types.path;
       description = "Plasma script that lays out this host's panel.";
     };
-    konveyorConfig = lib.mkOption {
-      type = lib.types.path;
-      description = "This host's Konveyor layout and window rules (KDL).";
+    users = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "brian" ];
+      description = ''
+        Accounts that get the per-user desktop setup: the panel script, and
+        Konveyor's config where Konveyor is on.
+      '';
+    };
+    titleBarButtons = {
+      left = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "KWin's ButtonsOnLeft, locked; null leaves the theme's own.";
+      };
+      right = lib.mkOption {
+        type = lib.types.str;
+        default = "H";
+        description = "KWin's ButtonsOnRight, locked.";
+      };
     };
   };
 }

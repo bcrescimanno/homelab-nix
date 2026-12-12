@@ -104,7 +104,7 @@
     # `output` block when that screen is customized, and two with one name is a
     # fatal config error. A monitor uses only the first profile it matches, and
     # the shipped ones (portrait, ultrawide) do not match this panel.
-    konveyorConfig = ./celes-konveyor.kdl;
+    konveyor.config = ./celes-konveyor.kdl;
   };
 
   # Thunderbolt/USB4 device authorization. The domain's security level is

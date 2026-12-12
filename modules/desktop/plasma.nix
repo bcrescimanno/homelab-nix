@@ -1,5 +1,5 @@
 # modules/desktop/plasma.nix — Plasma itself: login, panel, cursor, title bars.
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   inherit (config) desktop;
@@ -91,15 +91,19 @@ in
     fsplevelrule=2
   '';
 
-  # No minimize, maximize or close button; H keeps the help button of dialogs
-  # that have one. Plasma's GTK sync passes the layout on to GTK apps and Firefox.
-  # Apps that draw their own buttons (Steam) ignore it.
+  # Title bar buttons, locked so no theme can move them. The default is no
+  # minimize, maximize or close button; H keeps the help button of dialogs that
+  # have one. aurynna sets macOS's close, minimize, maximize on the left.
+  # Plasma's GTK sync passes the layout on to GTK apps and Firefox. Apps that
+  # draw their own buttons (Steam) ignore it.
   environment.etc."xdg/kwinrc".text = ''
     [org.kde.kdecoration2]
-    ButtonsOnRight[$i]=H
+    ButtonsOnRight[$i]=${desktop.titleBarButtons.right}
+  '' + lib.optionalString (desktop.titleBarButtons.left != null) ''
+    ButtonsOnLeft[$i]=${desktop.titleBarButtons.left}
   '';
 
-  home-manager.users.brian = {
+  home-manager.users = lib.genAttrs desktop.users (_: {
     # The panel. Plasma rewrites its own layout file, so Nix owns a script that
     # plasmashell runs, not the file. It runs once per version of the script:
     # panel changes made by hand stay until the script next changes.
@@ -127,5 +131,5 @@ in
       };
       Install.WantedBy = [ "plasma-workspace.target" ];
     };
-  };
+  });
 }
