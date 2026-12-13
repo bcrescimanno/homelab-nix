@@ -465,6 +465,7 @@
           ./modules/ha-dashboard.nix
           ./modules/ha-bathroom-lights.nix
           ./modules/ha-hood-light.nix
+          ./modules/ha-litter-robots.nix
           ./modules/ha-hvac-openings.nix
           ./modules/ha-pizza-preheat.nix
           ./modules/ha-daily-digest.nix
