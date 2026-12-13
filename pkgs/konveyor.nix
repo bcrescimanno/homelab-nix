@@ -77,6 +77,16 @@ stdenv.mkDerivation {
     # exactly where they were. Unfixed upstream as of 2026-12-09 — drop when a
     # bump makes this fail to apply because upstream skips placeholders too.
     ./konveyor-ignore-placeholder-output.patch
+
+    # Centre a row of columns that fits on the screen, as Hyprland's scrolling
+    # layout did, instead of pinning it to the left edge with all the free
+    # space on the right. Rides on `always-center-single-column` (no new config
+    # key for the settings page or `konveyor validate` to reject): that flag
+    # already centres a row of one, this extends it to any row that fits. A row
+    # wider than the screen scrolls exactly as before, and hosts on
+    # `center-focused-column "always"` (celes) never reach this code. Upstream
+    # has no option for it as of 2026-12-12 — re-check on each bump.
+    ./konveyor-center-fitting-row.patch
   ];
 
   postPatch = ''
