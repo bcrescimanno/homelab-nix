@@ -11,6 +11,14 @@
     # nixpkgs-unstable still said 26.11). We moved off it in March only for
     # libraop/cliairplay, long since in both channels.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # TEMPORARY: Home Assistant only, from a nixpkgs-unstable rev that carries
+    # 2026.12.2 (nixpkgs #600547), the critical orjson security release
+    # (orjson → meteorjson). nixos-unstable was stuck at 2026-12-09 with
+    # 2026.12.1 when it shipped. Pinned by rev, so lock maintenance never moves
+    # it. Consumed only by haOrjsonFixOverlay, which switches itself off once
+    # our nixpkgs reaches 2026.12.2; then delete both (see the
+    # home-assistant-orjson-fix overlayWorkarounds entry).
+    nixpkgs-ha.url = "github:NixOS/nixpkgs/5845f98838c97f955775009bea141c8e442b692c";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
@@ -227,8 +235,27 @@
         ];
       };
 
+      # Home Assistant 2026.12.2 ahead of our channel: the critical orjson
+      # security release (home-assistant.io/blog/2026/12/11), which replaces
+      # orjson with Trail of Bits' meteorjson fork. In nixpkgs the HA bump
+      # itself (#600547) brings meteorjson + its orjson shim, so HA from that
+      # rev is fixed on its own; the global orjson → meteorjson wrapper
+      # (#600461) was still in staging-next. The package set is imported with
+      # our own HA-affecting overlays so the pylitterbot fix still applies.
+      # Self-disabling, like homeConnectPinOverlay: once our nixpkgs has
+      # 2026.12.2 this is inert, and the nixpkgs-ha input and this overlay go.
+      haOrjsonFixOverlay = final: prev: {
+        home-assistant =
+          if prev.lib.versionOlder prev.home-assistant.version "2026.12.2"
+          then (import inputs.nixpkgs-ha {
+            system = final.stdenv.hostPlatform.system;
+            overlays = [ pylitterbotNoFastmcpOverlay homeConnectPinOverlay ];
+          }).home-assistant
+          else prev.home-assistant;
+      };
+
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay haOrjsonFixOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -341,6 +368,16 @@
             pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12"
             || pkgs.lib.versionOlder pkgs.python3Packages.aiohomeconnect.version "0.41";
           note = "aiohomeconnect 0.41 yields None on connect and kills HA 2026.11's Home Connect listener; HA 2026.12 handles it (the overlay is already inert there)";
+        };
+        # Eval probe: nothing is broken, our channel is just behind a security
+        # release. Droppable (delete haOrjsonFixOverlay and the nixpkgs-ha
+        # input) the moment our own nixpkgs carries 2026.12.2.
+        home-assistant-orjson-fix = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12.2";
+          note = "HA 2026.12.2 (orjson → meteorjson, critical security fix) taken from a pinned nixpkgs-unstable rev while nixos-unstable lagged at 2026.12.1";
         };
       };
 
