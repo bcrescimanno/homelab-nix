@@ -85,15 +85,25 @@
   # The Aula keyboard is kept away from OpenRGB. In Mac mode it reports
   # Apple's 05ac:024f, an id OpenRGB 1.1 probes with three detectors for other
   # boards (Keychron K3 V2 Optical, Valkyrie VK99 / VK99 Pro), whose protocols
-  # are not Aula's, and its settings live in its own firmware. Its own Fn keys
-  # are the way to change its lights. Two locks:
+  # are not Aula's, and its settings live in its own firmware. Its lights are
+  # Aula's own Windows app's job, run under Wine (below). Two locks:
   #   - the server's OpenRGB.json disables those detectors, re-asserted at
   #     every start (OpenRGB rewrites the file). Names from
   #     Controllers/{Keychron,Valkyrie}KeyboardController/*Detect.cpp.
   #   - the app scans by itself when the server is down, as the user, and
   #     OpenRGB's udev rules give users the keyboard's hidraw. That is taken
-  #     back; typing goes through evdev and never needed it.
+  #     back for the keyboard (interface 0), mouse (1) and media keys (2);
+  #     typing goes through evdev and never needed it.
   # If OpenRGB adds another detector for 05ac:024f, add its name here.
+  #
+  # Aula's app ("AULA S98Pro", Heather's download, 2026-12-12) needs the two
+  # vendor interfaces, 3 (usage page 0xFF60) and 4 (0xFF59). Wine hands
+  # vendor-page HID to Windows apps (winebus.sys is_hidraw_enabled withholds
+  # only keyboard, mouse and touchscreen), but only what it can open, and
+  # hidraw is root-only. So the seat's user gets those two back. No OpenRGB
+  # detector for 05ac:024f matches them: Valkyrie's want page 0xFF13, the
+  # Keychron one interface 0. Seen on the 2.4 GHz dongle ("S98Pro Dongle");
+  # wired or Bluetooth may enumerate differently.
   services.hardware.openrgb = {
     enable = true;
     motherboard = "amd";
@@ -115,11 +125,14 @@
     '';
   };
   # After OpenRGB's 60-openrgb.rules adds the tag, before 73-seat-late.rules
-  # acts on it (extraRules would land in 99, too late).
+  # acts on it (extraRules would land in 99, too late). The interface number
+  # is on a different parent than the ids, and one rule's ATTRS must all match
+  # one parent, so it comes from usb_id's properties.
   services.udev.packages = [
-    (pkgs.writeTextDir "lib/udev/rules.d/61-aula-not-openrgb.rules" ''
-      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", TAG-="uaccess"
+    (pkgs.writeTextDir "lib/udev/rules.d/70-aula.rules" ''
+      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", TAG-="uaccess", IMPORT{builtin}="usb_id"
       SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="024f", TAG-="uaccess"
+      SUBSYSTEM=="hidraw", ENV{ID_VENDOR_ID}=="05ac", ENV{ID_MODEL_ID}=="024f", ENV{ID_USB_INTERFACE_NUM}=="03|04", TAG+="uaccess"
     '')
   ];
 
