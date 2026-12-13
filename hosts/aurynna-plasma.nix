@@ -20,6 +20,13 @@
 # Global Theme in System Settings still works. The cursor (macOS) and the
 # button layout stay locked from modules/desktop/plasma.nix, ahead of either.
 #
+# Panels: the WhiteSur-dark Plasma Style (menu bar, dock, widgets), with apps
+# left light. WhiteSur's light panels are translucent and vanished against
+# Heather's light wallpaper (2026-12-12); she chose the dark style. No WhiteSur
+# Global Theme pairs the two, and a Plasma Style in /etc/xdg would lose to
+# kdedefaults like any theme default, so it is set once per version, below,
+# with plasma-apply-desktoptheme. System Settings → Plasma Style changes it.
+#
 # GTK apps (Firefox above all) get WhiteSur-Light. Plasma's GTK sync (the
 # gtkconfig kded module) keeps the theme name in the user's own
 # ~/.config/gtk-3.0/settings.ini, written as Breeze at first login, so no
@@ -90,6 +97,10 @@ let
       $((META | L)) $((CTRL | META | Q))
     keys kwin "Kill Window" KWin "Kill Window" \
       $((META | CTRL | ESC)) $((META | ALT | ESC))
+  '';
+
+  plasmaStyle = pkgs.writeShellScript "aurynna-plasma-style" ''
+    ${pkgs.kdePackages.plasma-workspace}/bin/plasma-apply-desktoptheme WhiteSur-dark
   '';
 
   gtkTheme = pkgs.writeShellScript "aurynna-gtk-theme" ''
@@ -192,12 +203,19 @@ in
       fi
     '';
 
-    # The Meta shortcuts and the GTK theme above, each once per version.
+    # The Meta shortcuts, the Plasma Style and the GTK theme above, each once
+    # per version.
     systemd.user.services.aurynna-shortcuts = once {
       name = "aurynna-shortcuts";
       description = "Apply aurynna's macOS-style global shortcuts";
       after = [ "plasma-kglobalaccel.service" "plasma-plasmashell.service" ];
       script = shortcuts;
+    };
+    systemd.user.services.aurynna-plasma-style = once {
+      name = "aurynna-plasma-style";
+      description = "Set aurynna's Plasma Style to WhiteSur-dark";
+      after = [ "plasma-plasmashell.service" ];
+      script = plasmaStyle;
     };
     systemd.user.services.aurynna-gtk-theme = once {
       name = "aurynna-gtk-theme";
