@@ -101,6 +101,24 @@ Times are terra-local (PDT).
 - **Did not fix:** fix 3, fix 4, TV wall-power cycle, Steam refresh 120 Hz.
 - **Fixed:** fix 5 (off 17:50:04, WoL 17:51:06, Gaming Mode 17:51:37).
 
+### 2026-12-13 15:37 — A (late drop, missed by the resume check)
+- **Mode / trigger:** Gaming Mode, resume after 1h21m asleep (Steam's idle
+  sleep at 14:16), Steam on the Home menu, no game. Driver 620.85.02.
+- **Seen:** `terra-display-resume-check` read `connected` at 15:37:43 — the
+  pre-suspend cached state — and exited "nothing to do". At 15:37:44
+  gamescope logged `current connector 'HDMI-A-1' disconnected` / `cannot find
+  any connected connector!`; at 15:37:50 it found the TV again and re-selected
+  HDMI-A-1, but the TV stayed black. `gamescopectl screenshot` clean (Steam
+  Home at 4K). `drm_info`: HDMI-A-1 connected, CRTC active with an FB,
+  link-status Good, Colorspace BT2020_RGB, HDR metadata set — nothing wrong
+  visible from the kernel side.
+- **Did not fix:** fix 2 (`detect`; gamescope logged no new event).
+- **Fixed:** fix 3 (`terra-display-recover now`, 15:40; gamescope re-selected
+  HDMI-A-1 at 3840x2160@60).
+- **Gap:** the resume check returns on the first `connected` read, so a drop
+  that lands after it is never seen. Here, gamescope re-attaching on its own
+  was not enough to restore the picture.
+
 ## Working hypotheses
 
 Not conclusions — update as entries accumulate.
