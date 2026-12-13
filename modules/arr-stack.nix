@@ -154,7 +154,7 @@ in
   virtualisation.oci-containers.containers = {
 
     gluetun = {
-      image = "ghcr.io/qdm12/gluetun:latest@sha256:628a6ac068fc7b92a3c847263a22eaec5bbac5dd28fa16b1d07bfeb707842118";
+      image = "ghcr.io/qdm12/gluetun:latest@sha256:44156eaaae4641b36d24dad43146c8d37a7d003f320985e8123e54ba467d0f92";
       autoStart = true;
       volumes = [
         "/var/lib/gluetun:/gluetun"
@@ -276,7 +276,7 @@ in
     };
 
     sonarr = {
-      image = "lscr.io/linuxserver/sonarr:latest@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535";
+      image = "lscr.io/linuxserver/sonarr:latest@sha256:b1741c12b620ed9345bafd5b0266c28ac8c44b46a3ee8548ab0f15c501d54156";
       autoStart = true;
       dependsOn = [ "gluetun" ];
       extraOptions = [ "--network=container:gluetun" ];
