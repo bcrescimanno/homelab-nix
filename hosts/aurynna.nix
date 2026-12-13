@@ -82,14 +82,46 @@
   #     The service is OpenRGB's root server, which owns the hardware; the app
   #     connects to it. It can also see the Tartarus and Goliathus: set those
   #     in one app only, or they fight.
-  # The Aula keyboard: it reports Apple's 05ac:024f in Mac mode, an id
-  # OpenRGB lists for Keychron and Valkyrie boards, so OpenRGB may offer it
-  # under the wrong name with a protocol that is not Aula's. Untested; its
-  # own Fn keys are the known way.
+  # The Aula keyboard is kept away from OpenRGB. In Mac mode it reports
+  # Apple's 05ac:024f, an id OpenRGB 1.1 probes with three detectors for other
+  # boards (Keychron K3 V2 Optical, Valkyrie VK99 / VK99 Pro), whose protocols
+  # are not Aula's, and its settings live in its own firmware. Its own Fn keys
+  # are the way to change its lights. Two locks:
+  #   - the server's OpenRGB.json disables those detectors, re-asserted at
+  #     every start (OpenRGB rewrites the file). Names from
+  #     Controllers/{Keychron,Valkyrie}KeyboardController/*Detect.cpp.
+  #   - the app scans by itself when the server is down, as the user, and
+  #     OpenRGB's udev rules give users the keyboard's hidraw. That is taken
+  #     back; typing goes through evdev and never needed it.
+  # If OpenRGB adds another detector for 05ac:024f, add its name here.
   services.hardware.openrgb = {
     enable = true;
     motherboard = "amd";
   };
+  systemd.services.openrgb = {
+    # Its config directory is $XDG_CONFIG_HOME/OpenRGB; pinned to the state
+    # directory rather than left to $HOME, which a system service lacks.
+    environment.XDG_CONFIG_HOME = "/var/lib";
+    serviceConfig.ExecStartPre = pkgs.writeShellScript "openrgb-skip-aula" ''
+      set -euo pipefail
+      f=/var/lib/OpenRGB/OpenRGB.json
+      [[ -s $f ]] || echo '{}' > "$f"
+      ${pkgs.jq}/bin/jq '.Detectors.detectors += {
+        "Keychron Gaming Keyboard 1": false,
+        "Valkyrie VK99": false,
+        "Valkyrie VK99 Pro": false
+      }' "$f" > "$f.new"
+      mv "$f.new" "$f"
+    '';
+  };
+  # After OpenRGB's 60-openrgb.rules adds the tag, before 73-seat-late.rules
+  # acts on it (extraRules would land in 99, too late).
+  services.udev.packages = [
+    (pkgs.writeTextDir "lib/udev/rules.d/61-aula-not-openrgb.rules" ''
+      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", TAG-="uaccess"
+      SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="024f", TAG-="uaccess"
+    '')
+  ];
 
   # ---------------------------------------------------------------------------
   # Desktop — modules/desktop, plus ./aurynna-plasma.nix
