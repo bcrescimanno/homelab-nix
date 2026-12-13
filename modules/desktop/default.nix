@@ -30,6 +30,15 @@
       type = lib.types.path;
       description = "Plasma script that lays out this host's panel.";
     };
+    panelScriptEveryLogin = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Run the panel script at every login instead of once per version. Only
+        for a script that leaves an existing layout alone, so that it repairs a
+        lost layout without undoing the user's changes (aurynna's).
+      '';
+    };
     users = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ "brian" ];
