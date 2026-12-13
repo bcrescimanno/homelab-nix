@@ -73,6 +73,24 @@
   };
   services.input-remapper.enable = true;
 
+  # Lighting, two apps because neither covers everything (checked 2026-12-12
+  # against openrazer 3.12.4's bound devices and OpenRGB 1.1's udev rules):
+  #   - Polychromatic, the GUI for openrazer: the Orochi V2 (OpenRGB has no
+  #     driver for it), the Tartarus Pro and the Goliathus Extended.
+  #   - OpenRGB: the Leviathan V2 X speaker (openrazer has none), the
+  #     board's MSI Mystic Light (1462:7d73) and the Lian Li SL Infinity hub.
+  #     The service is OpenRGB's root server, which owns the hardware; the app
+  #     connects to it. It can also see the Tartarus and Goliathus: set those
+  #     in one app only, or they fight.
+  # The Aula keyboard: it reports Apple's 05ac:024f in Mac mode, an id
+  # OpenRGB lists for Keychron and Valkyrie boards, so OpenRGB may offer it
+  # under the wrong name with a protocol that is not Aula's. Untested; its
+  # own Fn keys are the known way.
+  services.hardware.openrgb = {
+    enable = true;
+    motherboard = "amd";
+  };
+
   # ---------------------------------------------------------------------------
   # Desktop — modules/desktop, plus ./aurynna-plasma.nix
   # ---------------------------------------------------------------------------
@@ -95,6 +113,7 @@
   # Lutris, Firefox, GE-Proton, gamemode). From what Arch had installed.
   environment.systemPackages = with pkgs; [
     discord
+    polychromatic # Razer lighting, above
     wineWow64Packages.staging
     winetricks
     wowup-cf

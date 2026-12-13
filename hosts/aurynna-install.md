@@ -80,6 +80,7 @@ Log in as heather (then once as brian, who gets the same layout).
 - [ ] **Shortcuts.** `journalctl --user -u aurynna-shortcuts` prints each action's keys. Then try Meta+Space (search), Meta+Tab, Meta+Q (closes the window), Meta+H, Ctrl+Meta+Q (locks). An action whose keys came back short lost a conflict: free the key in System Settings → Shortcuts, then `rm ~/.local/state/aurynna-shortcuts` and log in again.
 - [ ] **Mouse.** Natural scrolling on the Orochi V2. Ask Heather whether she wants it: System Settings → Mouse → Invert scroll direction.
 - [ ] **Razer.** `systemctl --user status openrazer-daemon` (heather), and the Tartarus works. Rebuild her input-remapper profiles with Heather (the Input Remapper app).
+- [ ] **Lighting.** Polychromatic lists the Orochi V2, Tartarus Pro and Goliathus; OpenRGB lists the Leviathan V2 X, the MSI board and the Lian Li hub. Note here whether OpenRGB shows the Aula keyboard, under what name, and whether changing it does anything.
 - [ ] **Steam, Lutris, WowUp, Discord** start; one game launches on the 4070.
 - [ ] **GTK theme and fonts.** After a re-login, Firefox draws with WhiteSur-Light (`journalctl --user -u aurynna-gtk-theme` shows it ran), and menus, title bars and Firefox's UI are in Inter.
 
@@ -94,7 +95,6 @@ Log in as heather (then once as brian, who gets the same layout).
 These need deciding:
 - **macOS screenshot keys** (Meta+Shift+3/4/5). Left out until it is verified how KWin matches Shift+digit keys; Print and Meta+Shift+Print work.
 - **Windows fonts.** Arch had `ttf-ms-win11-auto`. `pkgs/ms-win11-fonts.nix` needs a manual store add (see its header).
-- **MSI Mystic Light / Razer lighting UI** (OpenRGB, Polychromatic). Arch had neither.
 - **Backups.** None, as on liquidark. Steam saves are mostly in the cloud; ask Heather.
 - **A deploy-rs node.** None, as on liquidark: main reaches it every night. sudo asks for a password, so a node would need `interactiveSudo`.
 
