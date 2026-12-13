@@ -106,7 +106,9 @@ in
   home-manager.users = lib.genAttrs desktop.users (_: {
     # The panel. Plasma rewrites its own layout file, so Nix owns a script that
     # plasmashell runs, not the file. It runs once per version of the script:
-    # panel changes made by hand stay until the script next changes.
+    # panel changes made by hand stay until the script next changes. With
+    # desktop.panelScriptEveryLogin it runs at every login instead, and the
+    # script itself decides what to leave alone.
     systemd.user.services.plasma-panel = {
       Unit = {
         Description = "Apply ${host}'s Plasma panel layout";
@@ -122,7 +124,8 @@ in
         RestartSec = 5;
         ExecStart = pkgs.writeShellScript "plasma-panel" ''
           stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/plasma-panel"
-          if [[ -e $stamp && $(<"$stamp") == ${desktop.panelScript} ]]; then exit 0; fi
+          ${lib.optionalString (!desktop.panelScriptEveryLogin)
+            ''if [[ -e $stamp && $(<"$stamp") == ${desktop.panelScript} ]]; then exit 0; fi''}
           ${pkgs.systemd}/bin/busctl --user call org.kde.plasmashell /PlasmaShell \
             org.kde.PlasmaShell evaluateScript s "$(<${desktop.panelScript})" || exit 1
           ${pkgs.coreutils}/bin/mkdir -p "''${stamp%/*}"

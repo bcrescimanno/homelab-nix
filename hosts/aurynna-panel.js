@@ -1,11 +1,13 @@
 // aurynna's panels, macOS-shaped (see hosts/aurynna-plasma.nix): a menu bar on
-// top and a dock at the bottom. Run by modules/desktop/plasma.nix once per
-// version of this file, for each account in desktop.users. Throwing makes the
-// service retry.
+// top and a dock at the bottom. Run by modules/desktop/plasma.nix at every
+// login (desktop.panelScriptEveryLogin), for each account in desktop.users.
+// Throwing makes the service retry.
 //
 // Each panel is built once and marked (the `aurynnaLayout` key in its own
-// config). A later version of this file leaves a marked panel alone, so what
-// Heather changes by hand stays. To rebuild one, bump `layout` below.
+// config). While any marked panel exists the layout is left alone, so what
+// Heather changes by hand stays, even a dock she moves or removes. Only when
+// none is left, as after a Global Theme replaced the whole layout
+// (2026-12-12), is it built again. To rebuild everyone's, bump `layout` below.
 const layout = "1";
 
 const marked = p => {
@@ -26,6 +28,9 @@ if (!panels().some(p => marked(p) || hasKickoff(p))) {
     throw new Error("Plasma has not laid out its default panel yet");
 }
 
+// Built and still there: nothing to repair. (The wallpaper below still runs.)
+const intact = panels().some(marked);
+
 // A panel already built by this script first, then any other at that edge.
 const panelAt = where =>
     panels().find(p => p.location === where && marked(p)) ||
@@ -37,8 +42,8 @@ const panelAt = where =>
 
 // The menu bar: launcher (where the Apple menu is), the focused app's menus,
 // then the tray and clock at the right. Full width, never hides.
-const top = panelAt("top");
-if (!marked(top)) {
+const top = intact ? null : panelAt("top");
+if (top && !marked(top)) {
     top.widgets().forEach(w => w.remove());
     top.height = 28;
     top.floating = false;
@@ -59,8 +64,8 @@ if (!marked(top)) {
 // Application Dashboard (Launchpad), pinned apps that also show what is open,
 // and the Trash. Centred, as wide as its icons, floating; windows stop at it
 // rather than going under, as with macOS's dock when it is not hidden.
-const dock = panelAt("bottom");
-if (!marked(dock)) {
+const dock = intact ? null : panelAt("bottom");
+if (dock && !marked(dock)) {
     dock.widgets().forEach(w => w.remove());
     dock.height = 56;
     dock.floating = true;
@@ -85,9 +90,11 @@ if (!marked(dock)) {
 // Plasma's default panel left beside the dock by that race: unmarked, at the
 // bottom, with a Kickoff in it. The dock has no Kickoff, so this never matches
 // the dock itself.
-panels()
-    .filter(p => p.location === "bottom" && !marked(p) && hasKickoff(p))
-    .forEach(p => p.remove());
+if (!intact) {
+    panels()
+        .filter(p => p.location === "bottom" && !marked(p) && hasKickoff(p))
+        .forEach(p => p.remove());
+}
 
 // WhiteSur's wallpaper, once per desktop; a wallpaper chosen later stays.
 desktops().forEach(desktop => {

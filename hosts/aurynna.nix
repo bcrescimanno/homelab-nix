@@ -78,6 +78,10 @@
   # ---------------------------------------------------------------------------
   desktop = {
     panelScript = ./aurynna-panel.js;
+    # The script rebuilds the menu bar and dock only when neither is left, so
+    # running it at every login repairs a reset layout (2026-12-12: WhiteSur's
+    # own layout replaced Heather's, dock and all) and keeps her changes.
+    panelScriptEveryLogin = true;
     users = [ "heather" "brian" ];
     konveyor.enable = false;
     # macOS's order: close, minimize, maximize, on the left.
