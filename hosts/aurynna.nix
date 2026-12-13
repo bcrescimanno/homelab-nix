@@ -136,6 +136,57 @@
     '')
   ];
 
+  # Aula's app itself is installed by hand into Heather's Wine prefix
+  # (~/.wine), from Aula's site. Two things in it are wrong for her keyboard,
+  # found 2026-12-12, and repaired here at every login, as long as the app is
+  # installed (a reinstall brings both back):
+  #   - config.xml names the dongle "2.4G Dongle", and the app accepts a
+  #     device only if HidD_GetProductString equals that name exactly (its
+  #     check at 0x450c30, Beta 1.0.0.3). Her dongle says "S98Pro Dongle", on
+  #     Windows too, so the app saw no keyboard.
+  #   - the installer's menu shortcut stores the folder name's Chinese half
+  #     (三模机械键盘) in a Chinese ANSI code page, which reads back as
+  #     "??????": the entry Wine made never starts. It is hidden, and the
+  #     entry below starts the program directly.
+  home-manager.users.heather = { config, ... }:
+    let
+      app = "${config.home.homeDirectory}/.wine/drive_c/Program Files (x86)/AULA S98Pro三模机械键盘";
+    in
+    {
+      home.stateVersion = "27.05";
+      xdg.desktopEntries.aula-s98pro = {
+        name = "AULA S98 Pro";
+        comment = "Keyboard lighting and screen (Aula's Windows app, under Wine)";
+        exec = ''env WINEPREFIX=${config.home.homeDirectory}/.wine wine "${app}/DeviceDriver.exe"'';
+        icon = "input-keyboard";
+        categories = [ "Utility" ];
+        settings.Path = app;
+      };
+      systemd.user.services.aula-app-fixups = {
+        Unit.Description = "Repair the Aula S98 Pro app's dongle name and menu entry";
+        Service = {
+          Type = "oneshot";
+          ExecStart = toString (pkgs.writeShellScript "aula-app-fixups" ''
+            set -eu
+            cfg="${app}/config.xml"
+            if [[ -f $cfg ]] && ${pkgs.gnugrep}/bin/grep -q 'product_name="2.4G Dongle"' "$cfg"; then
+              ${pkgs.gnused}/bin/sed -i 's/product_name="2\.4G Dongle"/product_name="S98Pro Dongle"/' "$cfg"
+              echo "config.xml: dongle name set to S98Pro Dongle"
+            fi
+            apps="${config.xdg.dataHome}/applications/wine"
+            [[ -d $apps ]] || exit 0
+            ${pkgs.findutils}/bin/find "$apps" -name '*AULA*.desktop' -print0 |
+              while IFS= read -r -d "" f; do
+                ${pkgs.gnugrep}/bin/grep -q '^NoDisplay=' "$f" && continue
+                echo NoDisplay=true >> "$f"
+                echo "hidden: $f"
+              done
+          '');
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+    };
+
   # ---------------------------------------------------------------------------
   # Desktop — modules/desktop, plus ./aurynna-plasma.nix
   # ---------------------------------------------------------------------------
@@ -211,8 +262,8 @@
 
   home-manager.users.brian.imports = [ inputs.dotfiles.homeModules.aurynna ];
   # Heather's Home Manager is only what this repo puts there (the panel, the
-  # Kvantum theme): dotfiles is Brian's.
-  home-manager.users.heather.home.stateVersion = "27.05";
+  # Kvantum theme, the Aula app's repairs above): dotfiles is Brian's. Her
+  # home.stateVersion is set there too.
 
   system.stateVersion = "27.05";
 }
