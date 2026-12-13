@@ -81,6 +81,7 @@ Log in as heather (then once as brian, who gets the same layout).
 - [ ] **Mouse.** Natural scrolling on the Orochi V2. Ask Heather whether she wants it: System Settings → Mouse → Invert scroll direction.
 - [ ] **Razer.** `systemctl --user status openrazer-daemon` (heather), and the Tartarus works. Rebuild her input-remapper profiles with Heather (the Input Remapper app).
 - [ ] **Lighting.** Polychromatic lists the Orochi V2, Tartarus Pro and Goliathus; OpenRGB lists the Leviathan V2 X, the MSI board and the Lian Li hub. OpenRGB must **not** list the Aula keyboard (kept away on purpose, see `hosts/aurynna.nix`); `sudo jq .Detectors /var/lib/OpenRGB/OpenRGB.json` shows the three detectors false.
+- [ ] **Aula app.** Aula's own Windows app is installed by hand into Heather's `~/.wine` (from Aula's site; on 2026-12-12 `AULA S98Pro` Beta 1.0.0.3). Nix gives it the keyboard's two vendor interfaces (`70-aula.rules`), a menu entry, **AULA S98 Pro**, that starts it directly, and a login job (`systemctl --user status aula-app-fixups`) that fixes the dongle's name in its `config.xml` and hides Wine's broken shortcut after any reinstall. With the dongle plugged in it finds the keyboard. Not yet tried over the cable (the app expects `0c45:800a` named `AULA-S98Pro` there).
 - [ ] **Steam, Lutris, WowUp, Discord** start; one game launches on the 4070.
 - [ ] **GTK theme and fonts.** After a re-login, Firefox draws with WhiteSur-Light (`journalctl --user -u aurynna-gtk-theme` shows it ran), and menus, title bars and Firefox's UI are in Inter.
 
