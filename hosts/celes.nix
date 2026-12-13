@@ -149,6 +149,55 @@
     extraGroups = [ "networkmanager" ];
   };
 
+  # Face unlock with Howdy, on the webcam's Windows Hello IR sensor. The camera
+  # (USB 3277:0051) is two devices: interface 1.0 is the RGB camera, 1.2 the
+  # IR one (640x360 GREY, 15 fps). The IR emitter needs no
+  # linux-enable-ir-emitter: it strobes on its own whenever the IR node
+  # streams — measured 2026-12-12, frames alternate lit (mean ~20) and dark
+  # (~0.6), and Howdy skips the dark ones.
+  #
+  # Where it applies, and where it deliberately does not:
+  #  - `kde` (lock screen) and `polkit-1` (admin prompts) only. The global
+  #    `security.pam.howdy.enable = false` stops the module adding it to every
+  #    PAM service, which is what `services.howdy.enable` alone would do.
+  #  - NOT sddm/login: the password typed there is what unlocks KWallet
+  #    (pam_kwallet), and a face cannot. First login stays a password.
+  #  - NOT sudo: base.nix's wheelNeedsPassword = false means sudo never
+  #    authenticates, so it would be dead config.
+  # `sufficient` makes it face OR password; the module's default, `required`,
+  # would make the face a second factor. Howdy has no liveness check (the
+  # module's docs warn a good photo can fool it), which is why the password
+  # always remains a way in. It aborts with the lid closed (docked) and over
+  # SSH — module defaults, kept. On the lock screen it is in the main `kde`
+  # service, which Plasma keeps fingerprint OUT of because it can delay a
+  # typed password; here the cost is at most `video.timeout` (4 s) when no
+  # face is found.
+  #
+  # Enrol once on the machine: `sudo howdy add`; test with `sudo howdy test`.
+  services.howdy = {
+    enable = true;
+    control = "sufficient";
+    settings.video = {
+      # By path, not /dev/video2: the internal camera's PCI/USB address is
+      # fixed, the video node number is not.
+      device_path = "/dev/v4l/by-path/pci-0000:65:00.4-usb-0:1:1.2-video-index0";
+      # Howdy skips a frame when more than this % of its pixels fall in the
+      # darkest histogram bucket (0–31). Lit frames from this sensor measured
+      # 82–84% there (the default, 60, would skip every frame); strobe-off
+      # frames are 100%, so 90 still rejects those.
+      dark_threshold = 90;
+    };
+  };
+  # Plasma 6's lock screen runs PAM in kscreenlocker_greet, as brian, not
+  # root — so Howdy reads the face model (written by root at `howdy add`)
+  # unprivileged. Pin the directory world-readable rather than trust a umask.
+  systemd.tmpfiles.rules = [ "d /var/lib/howdy/models 0755 root root -" ];
+  security.pam.howdy.enable = false;
+  security.pam.services = {
+    kde.howdy.enable = true;
+    polkit-1.howdy.enable = true;
+  };
+
   # ---------------------------------------------------------------------------
   # Networking
   # ---------------------------------------------------------------------------
