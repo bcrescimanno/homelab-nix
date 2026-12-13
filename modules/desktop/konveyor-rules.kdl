@@ -13,3 +13,13 @@ window-rule {
     match app-id=r#"^eac\.exe$"# title="^$"     // Exact Audio Copy's splash
     open-floating true
 }
+
+// The polkit password prompt (Bitwarden's "unlock with system authentication",
+// pkexec, Discover, ...): 630x185, not resizable, no parent. KWin centres and
+// activates it, then Konveyor tiled it as a new column at the row's far edge
+// and scrolled every other column to make room. Floating keeps KWin's centred
+// spot, above the row, with nothing else moving.
+window-rule {
+    match app-id=r#"^org\.kde\.polkit-kde-authentication-agent-1$"#
+    open-floating true
+}
