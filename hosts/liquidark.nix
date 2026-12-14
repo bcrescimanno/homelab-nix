@@ -215,6 +215,7 @@ in
     rclone
     sg3_utils
     sops
+    teams-for-linux # unofficial Electron wrapper; Microsoft ships no Linux client
     umu-launcher
     winetricks
     wowup-cf
