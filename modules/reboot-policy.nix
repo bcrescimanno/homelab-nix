@@ -171,14 +171,17 @@ let
       # Mark the reboot as planned so HostRebooted stays quiet for it (see
       # the rule in grafana.nix). It must be a timestamp, not a flag: the
       # file outlives the boot, and the rule only honours it for a boot that
-      # follows it closely.
-      tmp=$(${coreutils}/mktemp -p ${textfileDir})
-      printf '%s\n' \
-        "# HELP homelab_reboot_planned_timestamp_seconds When homelab-reboot-check last rebooted this host on purpose." \
-        "# TYPE homelab_reboot_planned_timestamp_seconds gauge" \
-        "homelab_reboot_planned_timestamp_seconds $(${coreutils}/date +%s)" > "$tmp"
-      ${coreutils}/chmod 0644 "$tmp"
-      ${coreutils}/mv "$tmp" ${plannedMarker}
+      # follows it closely. Skipped where the directory doesn't exist: a host
+      # without monitoring.nix (terra) has no collector to read it.
+      if [ -d ${textfileDir} ]; then
+        tmp=$(${coreutils}/mktemp -p ${textfileDir})
+        printf '%s\n' \
+          "# HELP homelab_reboot_planned_timestamp_seconds When homelab-reboot-check last rebooted this host on purpose." \
+          "# TYPE homelab_reboot_planned_timestamp_seconds gauge" \
+          "homelab_reboot_planned_timestamp_seconds $(${coreutils}/date +%s)" > "$tmp"
+        ${coreutils}/chmod 0644 "$tmp"
+        ${coreutils}/mv "$tmp" ${plannedMarker}
+      fi
 
       notify 3 arrows_counterclockwise "Rebooting for new kernel" \
         "${hostName}: $RUNNING -> $WANTED. A follow-up confirms the host came back."
