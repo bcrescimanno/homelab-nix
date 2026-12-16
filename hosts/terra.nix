@@ -314,6 +314,58 @@ in
         '';
       });
     })
+
+    # gamescope{,-session} held at 3.17.0 / 3.17.0-3. Jovian 44bbab0b
+    # (2026-12-16) moved both to 3.17.1 and the first boot on it gave type-D
+    # scan-out corruption (hosts/terra-display-glitches.md, 2026-12-16) that a
+    # cold power-off did not clear; one-shot booting the previous generation —
+    # whose only display-path difference is these two packages — did. Pinned
+    # to Jovian's own previous sources, so this is exactly what gen 41 ran.
+    #
+    # Not in overlayWorkarounds for the same reason as jovian-stubs: its probes
+    # see plain nixpkgs, not Jovian's gamescope. The throw is the probe: once
+    # Jovian moves past 3.17.1 the lock PR fails to evaluate terra, and the
+    # new version gets retested (one-shot boot, then delete this block).
+    #
+    # The module takes both from the pkgs.jovianPackages scope (top-level
+    # pkgs.gamescope is nixpkgs' and unused by the session), hence
+    # overrideScope; the scope's gamescope-wsi is `self.gamescope.override`,
+    # so it follows the pin as it followed Jovian's.
+    (final: prev: {
+      jovianPackages = prev.jovianPackages.overrideScope (jfinal: jprev:
+      let
+        expected = "3.17.1";
+        check = pkg: v:
+          if v != expected then
+            throw "terra: Jovian's ${pkg} is now ${v}, past the ${expected} this pin was written against. Retest it on terra (hosts/terra-display-glitches.md, 2026-12-16) and delete the gamescope pin in hosts/terra.nix."
+          else true;
+      in {
+        gamescope = assert check "gamescope" jprev.gamescope.version;
+          jprev.gamescope.overrideAttrs (old: {
+            version = "3.17.0";
+            src = final.fetchFromGitHub {
+              owner = "ValveSoftware";
+              repo = "gamescope";
+              rev = "3.17.0";
+              fetchSubmodules = true;
+              hash = "sha256-7+KC69Ps86IkICMJdtg2x9b0A6SwE7ITKP0yibZ2bx8=";
+            };
+          });
+        # Session versions carry a package release ("3.17.1-1"); compare the
+        # gamescope part only.
+        gamescope-session = assert check "gamescope-session"
+          (builtins.head (final.lib.splitString "-" jprev.gamescope-session.version));
+          jprev.gamescope-session.overrideAttrs (old: {
+            version = "3.17.0-3";
+            src = final.fetchFromGitHub {
+              owner = "Jovian-Experiments";
+              repo = "PKGBUILDs-mirror";
+              rev = "jupiter-main/gamescope-3.17.0-3";
+              hash = "sha256-de8Pff7NTqHlEaZtvEbrlrgZ6WB8xewxw+1iDgSet8k=";
+            };
+          });
+      });
+    })
   ];
 
   # Steam runs as brian, so the couch session gets the same home-manager

@@ -119,6 +119,23 @@ Times are terra-local (PDT).
   that lands after it is never seen. Here, gamescope re-attaching on its own
   was not enough to restore the picture.
 
+### 2026-12-16 08:24 — D (regression: gamescope 3.17.1)
+- **Mode / trigger:** Gaming Mode, first resume after the 05:24 auto-reboot
+  into gen 42, whose lock brought Jovian 44bbab0b (gamescope{,-session}
+  3.17.0 → 3.17.1). Nobody looked at the TV between that boot and the
+  resume, so the resume was not necessarily the trigger. No Desktop↔Gaming
+  switch beforehand. Driver 620.85.02 and kernel 7.3.8 unchanged.
+- **Seen:** HDMI-A-1 gone for 3 s on resume, back on its own (resume-check
+  correctly did nothing). `gamescopectl screenshot` clean; `drm_info`: one
+  plane, XBGR2101010 NVIDIA block-linear, BT2020_RGB + HDR, link-status Good —
+  the same picture as 2026-10-12 17:41.
+- **Did not fix:** two warm reboots (08:24, 08:25), fix 5 (off 08:32:33 –
+  08:33:40, WoL).
+- **Fixed:** one-shot boot of gen 41 (gamescope 3.17.0 / session 3.17.0-3),
+  08:35 — the only display-path difference between the two generations.
+  Both are pinned back to 3.17.0 in `hosts/terra.nix` until a newer
+  gamescope is retested.
+
 ## Working hypotheses
 
 Not conclusions — update as entries accumulate.
@@ -128,6 +145,10 @@ Not conclusions — update as entries accumulate.
   power-off. The second looks like state held by the GPU itself (its firmware
   keeps running through suspend and warm reboot), set off by Desktop→Gaming
   transitions or a long TV-off.
+- A third: a gamescope release (3.17.1, 2026-12-16) that produces type D on
+  every boot. Before working down the fix ladder, check whether gamescope
+  changed since the last clean session; a one-shot boot of the previous
+  generation (`bootctl set-oneshot <entry>`) answers it in one reboot.
 - Worth capturing on the next type D, before fixing it:
   `gamescopectl screenshot` (clean or not), `sudo nix shell nixpkgs#drm_info
   -c drm_info`, the driver version, and the last mode switch / TV-off before it.
