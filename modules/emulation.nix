@@ -77,7 +77,12 @@
 #                ships free replacement fonts and DSP ROMs in its own Sys/GC.
 #                Multi-disc games are Game.m3u/ folders holding the discs and
 #                a same-named playlist — Dolphin swaps discs from it.
-#   Wii U        wiiu/keys.txt — Cemu reads it through a symlink at
+#   Wii          nothing to supply either; saves go to Dolphin's own NAND in
+#                ~/.local/share/dolphin-emu/Wii (backed up). The library is
+#                Redump's NKit RVZ set, which Dolphin plays but flags as NKit
+#                (trimmed, so not checksum-identical to Redump). Same
+#                Game.m3u/ convention for its one two-disc game.
+#   Wii U       wiiu/keys.txt — Cemu reads it through a symlink at
 #                ~/.local/share/Cemu/keys.txt (below); games as .wua
 #   Xbox         xbox/mcpx_1.0.bin and xbox/Complex_4627.bin (names fixed by
 #                xemuSettings below). The HDD image is NOT a BIOS: it holds the
@@ -294,7 +299,7 @@ let
         "(Steam → Add a Game → Add a Non-Steam Game)."])
     os.execv("${es-de}/bin/es-de", ["es-de"])
   '';
-  nasSystems = [ "pcenginecd" "gc" "dreamcast" "saturn" "neogeocd" "psx" "psp" "ps2" ];
+  nasSystems = [ "pcenginecd" "gc" "dreamcast" "saturn" "neogeocd" "psx" "psp" "ps2" "wii" ];
 
   es-de = pkgs.callPackage ../pkgs/es-de.nix { };
 
