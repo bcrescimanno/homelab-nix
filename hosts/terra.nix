@@ -656,6 +656,27 @@ in
     Persistent = lib.mkForce false;
   };
 
+  # Wait for a real network before upgrading. network-online.target stays
+  # reached across suspend, so after the wake above the upgrade starts the
+  # same second the machine resumes, before the link is back. nix then cannot
+  # reach GitHub and quietly builds from its CACHED copy of the flake, and the
+  # switch fails anyway: Home Manager's activation touches ~/ROMs links, which
+  # triggers the /mnt/games NFS automount with no network. Both happened on
+  # 2026-12-18 (resume 05:20:47, failed 05:20:56, stale main without #1156).
+  # Two minutes, then fail loudly — an ntfy beats a silent stale upgrade.
+  # mkBefore: wait first, then post-upgrade-check.nix records the previous
+  # system.
+  systemd.services.homelab-upgrade.serviceConfig.ExecStartPre = lib.mkBefore [
+    (toString (pkgs.writeShellScript "homelab-upgrade-wait-network" ''
+      for _ in $(seq 24); do
+        ${pkgs.curl}/bin/curl -sS -o /dev/null --max-time 5 https://api.github.com && exit 0
+        sleep 5
+      done
+      echo "no route to GitHub 2 minutes after wake; not upgrading from a stale flake" >&2
+      exit 1
+    ''))
+  ];
+
   # Emulator saves are backed up (modules/emulation.nix) on the same terms:
   # backup.nix's 03:00/04:00 slots would elapse during suspend and fire on
   # resume, under a game, so terra's repos run on wake timers just ahead of
