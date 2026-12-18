@@ -218,10 +218,19 @@
 #
 # STILL A ONE-TIME UI STEP (Desktop Mode, the Steam controller as a mouse):
 # Cemu and Azahar key their controller profiles by SDL GUID, which is not
-# something to guess in Nix — map the controller once in each. Wii games
-# need the Wii Remote emulated in Dolphin (pointer on the right stick or
-# Steam Input gyro, shake and tilt on spare buttons), often per game. Those
+# something to guess in Nix — map the controller once in each. Those
 # profiles are backed up.
+#
+# Wii games use REAL Wii Remotes (RVL-036, MotionPlus inside) through a
+# Mayflash DolphinBar in mode 4, not an emulated remote: Steam Input does not
+# pass the Steam Controller's gyro through, so an emulated remote gets a
+# pointer at best. The bar is the remotes' Bluetooth receiver and sensor bar
+# in one, and shows up as one USB HID device per remote (057e:0306, or
+# 057e:0330 for the RVL-CNT-01-TR revision), so terra's own Bluetooth never
+# pairs them and Steam never sees them. Dolphin opens their hidraw nodes
+# directly — hence the udev rule below — and Wii Remote 1 is set to "Real"
+# with continuous scanning, so a remote that wakes (1+2, or the red sync
+# button with the bar in mode 4) is picked up without visiting the menu.
 
 { config, pkgs, lib, utils, ... }:
 
@@ -513,7 +522,11 @@ let
         format = "ini";
         path = "${home}/.config/dolphin-emu/Dolphin.ini";
         set = {
-          Core.GFXBackend = "Vulkan";
+          Core = {
+            GFXBackend = "Vulkan";
+            # Pick up a real Wii Remote the moment it wakes (see "Controllers").
+            WiimoteContinuousScanning = "True";
+          };
           Display.Fullscreen = "True";
           Interface.ConfirmStop = "False";
           Analytics = {
@@ -561,6 +574,13 @@ let
           "D-Pad/Right" = "`Pad E`";
           "Rumble/Motor" = "`Motor`";
         };
+      }
+      # Wii Remote 1 is the real remote behind the DolphinBar: 0 none,
+      # 1 emulated, 2 real. Remotes 2-4 stay as Dolphin leaves them.
+      {
+        format = "ini";
+        path = "${home}/.config/dolphin-emu/WiimoteNew.ini";
+        set.Wiimote1.Source = "2";
       }
       {
         format = "ini";
@@ -734,6 +754,15 @@ let
 in
 {
   environment.systemPackages = [ es-de retroarch ] ++ standaloneEmulators;
+
+  # Real Wii Remotes behind the DolphinBar (see "Controllers"): Dolphin talks
+  # to them over hidraw, which is root-only by default. nixpkgs' dolphin-emu
+  # ships no udev rules, so this is Dolphin's own upstream rule for the two
+  # remote models, given to whoever holds the seat (uaccess).
+  services.udev.extraRules = ''
+    SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
+    SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0330", TAG+="uaccess"
+  '';
 
   home-manager.users.brian = { config, ... }: {
     home.file = {
