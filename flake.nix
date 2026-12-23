@@ -18,7 +18,7 @@
     # it. Consumed only by haOrjsonFixOverlay, which switches itself off once
     # our nixpkgs reaches 2026.12.2; then delete both (see the
     # home-assistant-orjson-fix overlayWorkarounds entry).
-    nixpkgs-ha.url = "github:NixOS/nixpkgs/ad82937953df7ced5d76695ac62ca925c25381f2";
+    nixpkgs-ha.url = "github:NixOS/nixpkgs/958358e88db4a2bb86f4a9459acc1f4097193ada";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
