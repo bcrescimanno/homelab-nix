@@ -238,12 +238,6 @@ in
   programs.gamescope.enable = true;
   programs.nh.enable = true;
 
-  services.printing.enable = true;
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-  };
-
   # ---------------------------------------------------------------------------
   # Login and network
   # ---------------------------------------------------------------------------

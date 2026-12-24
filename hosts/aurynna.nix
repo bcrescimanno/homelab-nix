@@ -215,12 +215,6 @@
     wowup-cf
   ];
 
-  services.printing.enable = true;
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-  };
-
   # ---------------------------------------------------------------------------
   # People, login and network
   # ---------------------------------------------------------------------------
