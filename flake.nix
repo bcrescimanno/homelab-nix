@@ -19,6 +19,16 @@
     # our nixpkgs reaches 2026.12.2; then delete both (see the
     # home-assistant-orjson-fix overlayWorkarounds entry).
     nixpkgs-ha.url = "github:NixOS/nixpkgs/fa018aba818b6cea21ee672720cce1fcb5156456";
+    # TEMPORARY: recyclarr on the Pis only. From the 2026-12-18 nixos-unstable
+    # on, the aarch64 dotnet bootstrap is broken (dotnet-stage0-sdk-10.0.115's
+    # installPhase copies lib/dotnet-sdk-10.0.115-linux-arm64 out of a
+    # stage0-vmr that contains no SDK, so Hydra has no aarch64 dotnet) and
+    # pirateship's recyclarr wedged lock PR #1159 for a week. This is the
+    # last nixos-unstable rev whose aarch64 recyclarr is on cache.nixos.org.
+    # Pinned by rev, so lock maintenance never moves it. Consumed only by
+    # recyclarrDotnetOverlay; delete both when the `recyclarr` entry in
+    # overlayWorkarounds reports droppable.
+    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/0e38b80e89954d74990f056730ca713b6d95cdd6";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
@@ -254,8 +264,25 @@
           else prev.home-assistant;
       };
 
+      # TEMPORARY — REMOVE when the `recyclarr` overlayWorkarounds entry says
+      # droppable (the weekly check-overlays run on rivendell). recyclarr is a
+      # .NET app, and since the 2026-12-18 nixos-unstable the aarch64 dotnet
+      # SDK fails to build from its own bootstrap (see the nixpkgs-recyclarr
+      # input), so Hydra has no aarch64 recyclarr and every Pi closure that
+      # contains it tries to compile dotnet on rivendell, and fails. Same
+      # version (8.8.1) on both revs, so this changes nothing about recyclarr
+      # except which nixpkgs built it. Not self-disabling: there is nothing to
+      # compare at eval time; the cache probe is the signal. Removing it is
+      # deleting this overlay, its piOverlays entry, the nixpkgs-recyclarr
+      # input and the overlayWorkarounds entry.
+      recyclarrDotnetOverlay = final: prev: {
+        recyclarr = (import inputs.nixpkgs-recyclarr {
+          system = final.stdenv.hostPlatform.system;
+        }).recyclarr;
+      };
+
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay haOrjsonFixOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay haOrjsonFixOverlay recyclarrDotnetOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -378,6 +405,17 @@
           probe = "eval";
           droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12.2";
           note = "HA 2026.12.2 (orjson → meteorjson, critical security fix) taken from a pinned nixpkgs-unstable rev while nixos-unstable lagged at 2026.12.1";
+        };
+        # Cache probe: the overlay exists because Hydra has no aarch64 dotnet,
+        # and building unpatched recyclarr on rivendell would mean compiling
+        # (today: failing to compile) the .NET SDK. Droppable the week unpatched
+        # recyclarr substitutes: delete recyclarrDotnetOverlay and the
+        # nixpkgs-recyclarr input.
+        recyclarr = {
+          arch = "aarch64";
+          flaky = false;
+          probe = "cache";
+          note = "aarch64 dotnet-stage0-sdk-10.0.115 fails (stage0-vmr ships no linux-arm64 SDK) since the 2026-12-18 nixos-unstable; recyclarr taken from pinned nixpkgs 0e38b80 (2026-12-15) on the Pis; wedged lock PR #1159";
         };
       };
 
