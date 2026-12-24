@@ -324,8 +324,16 @@ in
     #
     # Not in overlayWorkarounds for the same reason as jovian-stubs: its probes
     # see plain nixpkgs, not Jovian's gamescope. The throw is the probe: once
-    # Jovian moves past 3.17.1 the lock PR fails to evaluate terra, and the
-    # new version gets retested (one-shot boot, then delete this block).
+    # Jovian moves past the `known` versions the lock PR fails to evaluate
+    # terra, and the new version gets retested (one-shot boot, then delete
+    # this block).
+    #
+    # Jovian d8f1b9cc (2026-12-18) moved both to 3.17.2 and fired this on lock
+    # PR #1159. 3.17.2 is NOT retested yet: it was added to `known` to unblock
+    # the lock while terra stays on 3.17.0 (3.17.1 stays listed only so this
+    # evaluates against the lock from before that PR). Retest 3.17.2 (or
+    # whatever is current) and delete this block — extending `known` again only
+    # defers it.
     #
     # The module takes both from the pkgs.jovianPackages scope (top-level
     # pkgs.gamescope is nixpkgs' and unused by the session), hence
@@ -334,10 +342,10 @@ in
     (final: prev: {
       jovianPackages = prev.jovianPackages.overrideScope (jfinal: jprev:
       let
-        expected = "3.17.1";
+        known = [ "3.17.1" "3.17.2" ];
         check = pkg: v:
-          if v != expected then
-            throw "terra: Jovian's ${pkg} is now ${v}, past the ${expected} this pin was written against. Retest it on terra (hosts/terra-display-glitches.md, 2026-12-16) and delete the gamescope pin in hosts/terra.nix."
+          if !(builtins.elem v known) then
+            throw "terra: Jovian's ${pkg} is now ${v}, past the ${final.lib.last known} this pin was written against. Retest it on terra (hosts/terra-display-glitches.md, 2026-12-16) and delete the gamescope pin in hosts/terra.nix."
           else true;
       in {
         gamescope = assert check "gamescope" jprev.gamescope.version;
