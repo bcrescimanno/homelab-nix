@@ -8,6 +8,7 @@
 #   apps, fonts, Steam       apps.nix
 #   cursor, title bars       plasma.nix
 #   sound, Bluetooth         audio.nix
+#   printing                 printing.nix
 #   kernel, boot splash      boot.nix
 #   NVIDIA basics            nvidia.nix
 #
@@ -22,6 +23,7 @@
     ./konveyor.nix
     ./nvidia.nix
     ./plasma.nix
+    ./printing.nix
   ];
 
   # Each host sets panelScript, in hosts/<host>.nix; the rest have defaults.
