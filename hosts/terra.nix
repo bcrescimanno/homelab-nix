@@ -339,9 +339,29 @@ in
     # pkgs.gamescope is nixpkgs' and unused by the session), hence
     # overrideScope; the scope's gamescope-wsi is `self.gamescope.override`,
     # so it follows the pin as it followed Jovian's.
+    #
+    # Pinning gamescope's source was not enough: gamescope is also built
+    # whole from gen 47's nixpkgs (inputs.nixpkgs-terra-display), which
+    # yields gen 47's exact store path (c4b7qxlz…-gamescope-3.17.0). On
+    # 2026-12-25 the first lock in a week rebuilt the same 3.17.0 source
+    # against newer deps and type D came back on every boot, cold included
+    # (hosts/terra-display-glitches.md, 2026-12-25). Bisected on terra:
+    #   - holding wlroots 0.20.2 + Xwayland 24.1.15 only: still corrupt, with
+    #     libinput 1.33.0 / libwacom 2.20.1 and today's toolchain left as
+    #     the only differences in gamescope's loaded libraries;
+    #   - gamescope from the old nixpkgs, everything else today's: clean.
+    # So the cause is one of libinput 1.33, libwacom 2.20.1 or the toolchain
+    # rebuild — not yet narrowed further. gamescope is its own process, so
+    # its old closure never shares an address space with today's libraries
+    # (the NVIDIA userspace it loads comes from /run/opengl-driver, as it
+    # did in gen 47). When retiring this pin, retest with today's nixpkgs
+    # and compare gamescope's closure, not just its version.
     (final: prev: {
       jovianPackages = prev.jovianPackages.overrideScope (jfinal: jprev:
       let
+        displayPkgs = import inputs.nixpkgs-terra-display {
+          inherit (final.stdenv.hostPlatform) system;
+        };
         known = [ "3.17.1" "3.17.2" ];
         check = pkg: v:
           if !(builtins.elem v known) then
@@ -349,7 +369,7 @@ in
           else true;
       in {
         gamescope = assert check "gamescope" jprev.gamescope.version;
-          jprev.gamescope.overrideAttrs (old: {
+          displayPkgs.gamescope.overrideAttrs (old: {
             version = "3.17.0";
             src = final.fetchFromGitHub {
               owner = "ValveSoftware";

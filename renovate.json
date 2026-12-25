@@ -118,6 +118,18 @@
       ],
       "matchPackageNames": ["lscr.io/linuxserver/qbittorrent"],
       "versioning": "regex:^libtorrentv1-(?<compatibility>\\d+\\.\\d+\\.\\d+)_v1\\.2\\.\\d+-ls(?<major>\\d+)$"
+    },
+    {
+      "description": [
+        "Inputs pinned to a nixpkgs rev on purpose (each one's flake.nix",
+        "comment says why). Renovate's nix manager reads a rev in an input URL",
+        "as a digest and bumps it like any other: #1183 moved",
+        "nixpkgs-recyclarr off its pinned rev. These are deleted by hand,",
+        "never updated. nixpkgs-ha is deliberately NOT listed: it follows."
+      ],
+      "matchManagers": ["nix"],
+      "matchPackageNames": ["nixpkgs-recyclarr", "nixpkgs-terra-display"],
+      "enabled": false
     }
   ]
 }

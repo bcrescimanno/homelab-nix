@@ -136,6 +136,32 @@ Times are terra-local (PDT).
   Both are pinned back to 3.17.0 in `hosts/terra.nix` until a newer
   gamescope is retested.
 
+### 2026-12-25 ~13:10 — D (regression: wlroots/Xwayland under pinned gamescope 3.17.0)
+- **Mode / trigger:** Gaming Mode, every boot of gen 48 (05:23 nightly
+  upgrade, the first since 2026-12-18 because lock PR #1159 was blocked a
+  week), cold boot included. Driver 620.85.02 and kernel 7.3.9 unchanged
+  from gen 47.
+- **Seen:** regions drawn in the wrong place with wrong colours, heavy
+  flicker. gamescope *was* the pinned 3.17.0, but a new build of it: the
+  lock rebuilt it against wlroots 0.20.2 → 0.20.3 and Xwayland 24.1.15 →
+  26.1.0 (libinput 1.32 → 1.33 too). Nothing else in the display path moved.
+  gamescope log: HDMI-A-1 at 3840x2160@60, plus two `returned zero
+  modifiers` errors for DRM formats AB48/XB48 (not known whether new).
+  No screenshot or `drm_info` taken.
+- **Did not fix:** cold reboot.
+- **Fixed:** gen 47 as boot default + reboot, 13:18.
+- **Bisect (warm reboots, gen 47 clean before each):**
+  - gen 49, wlroots 0.20.2 + Xwayland 24.1.15 held, 13:25: **corrupt**.
+    The running gamescope's loaded store paths differed from gen 47's only
+    in libinput 1.33.0, libwacom 2.20.1 and the toolchain-rebuilt
+    wlroots/gamescope. Xwayland, Steam, kernel, initrd, NVIDIA and `/etc`
+    were identical once store hashes were normalised.
+  - gen 50, gamescope built whole from gen 47's nixpkgs (gen 47's exact
+    store path, `c4b7qxlz…`), everything else today's, 13:29: **clean**.
+- **Kept:** gen 50's pin (`hosts/terra.nix`, `nixpkgs-terra-display`
+  input). Culprit is libinput 1.33, libwacom 2.20.1 or the toolchain —
+  not narrowed further.
+
 ## Working hypotheses
 
 Not conclusions — update as entries accumulate.
@@ -149,6 +175,9 @@ Not conclusions — update as entries accumulate.
   every boot. Before working down the fix ladder, check whether gamescope
   changed since the last clean session; a one-shot boot of the previous
   generation (`bootctl set-oneshot <entry>`) answers it in one reboot.
+  2026-12-25 widened this: the same gamescope version rebuilt against newer
+  wlroots/Xwayland did it too, so compare gamescope's **closure**
+  (`nix store diff-closures` of the two gamescope paths), not its version.
 - Worth capturing on the next type D, before fixing it:
   `gamescopectl screenshot` (clean or not), `sudo nix shell nixpkgs#drm_info
   -c drm_info`, the driver version, and the last mode switch / TV-off before it.
