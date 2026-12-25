@@ -9,6 +9,7 @@
 #   cursor, title bars       plasma.nix
 #   sound, Bluetooth         audio.nix
 #   printing                 printing.nix
+#   idle suspend vs SSH/Claude  stay-awake.nix
 #   kernel, boot splash      boot.nix
 #   NVIDIA basics            nvidia.nix
 #
@@ -24,6 +25,7 @@
     ./nvidia.nix
     ./plasma.nix
     ./printing.nix
+    ./stay-awake.nix
   ];
 
   # Each host sets panelScript, in hosts/<host>.nix; the rest have defaults.
