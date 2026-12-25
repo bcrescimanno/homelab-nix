@@ -529,6 +529,13 @@ let
           };
           Display.Fullscreen = "True";
           Interface.ConfirmStop = "False";
+          # Dolphin drops ALL controller input, hotkeys included, unless it
+          # thinks its render window has focus, and under gamescope it often
+          # does not. A real Wii Remote bypasses that gate, so Wii games play
+          # while the Steam pad's Stop hotkey is silently dropped (2026-12-25:
+          # Back+Start reached the pad, Dolphin had it open, nothing happened).
+          # Nothing else shares the screen on terra, so take input always.
+          Input.BackgroundInput = "True";
           Analytics = {
             PermissionAsked = "True";
             Enabled = "False";
