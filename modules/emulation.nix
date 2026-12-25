@@ -416,7 +416,7 @@ let
   # The package with each of `bins` wrapped to merge `spec` into its config
   # first. `aliases` are other names for a wrapped binary (Cemu ships `cemu`
   # as a symlink to `Cemu`), re-pointed so they cannot bypass the wrapper.
-  configured = { pkg, bins, aliases ? { }, spec, launch ? bin: "${pkg}/bin/${bin}" }:
+  configured = { pkg, bins, aliases ? { }, spec, launch ? bin: "${pkg}/bin/${bin}", wrapperArgs ? [ ] }:
     let specFile = pkgs.writeText "${pkg.pname}-config.json" (builtins.toJSON spec);
     in pkgs.symlinkJoin {
       name = "${pkg.pname}-configured-${pkg.version}";
@@ -424,7 +424,7 @@ let
       nativeBuildInputs = [ pkgs.makeWrapper ];
       postBuild = lib.concatMapStrings (bin: ''
         rm "$out/bin/${bin}"
-        makeWrapper ${launch bin} "$out/bin/${bin}" --run "${configMerge} ${specFile}"
+        makeWrapper ${launch bin} "$out/bin/${bin}" --run "${configMerge} ${specFile}" ${lib.escapeShellArgs wrapperArgs}
       '') bins
       + lib.concatStrings (lib.mapAttrsToList (alias: target: ''
         ln -sfn ${target} "$out/bin/${alias}"
@@ -517,6 +517,14 @@ let
   dolphin = configured {
     pkg = pkgs.dolphin-emu;
     bins = [ "dolphin-emu" ];
+    # Steam points SDL at a file naming the PHYSICAL controller behind its
+    # virtual pad, and SDL3 then renames the opened pad after it ("Steam
+    # Controller" today; it would change with the controller). Dolphin keys
+    # every binding by that name, so with the file visible the pad and the
+    # Stop hotkey below bound to nothing (2026-12-25: SDL saw the presses,
+    # Dolphin's device was "SDL/0/Steam Controller"). Without it the name is
+    # always SDL's database name for 28de:11ff, "Steam Virtual Gamepad".
+    wrapperArgs = [ "--unset" "SteamVirtualGamepadInfo" ];
     spec = [
       {
         format = "ini";
