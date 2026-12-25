@@ -28,7 +28,7 @@
     # Pinned by rev, so lock maintenance never moves it. Consumed only by
     # recyclarrDotnetOverlay; delete both when the `recyclarr` entry in
     # overlayWorkarounds reports droppable.
-    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/0e38b80e89954d74990f056730ca713b6d95cdd6";
+    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/5606428585071069beb163dd1449ae47c02c4309";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
