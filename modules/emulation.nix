@@ -759,10 +759,17 @@ in
   # to them over hidraw, which is root-only by default. nixpkgs' dolphin-emu
   # ships no udev rules, so this is Dolphin's own upstream rule for the two
   # remote models, given to whoever holds the seat (uaccess).
-  services.udev.extraRules = ''
-    SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
-    SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0330", TAG+="uaccess"
-  '';
+  #
+  # A package with a 70- file, NOT services.udev.extraRules: extraRules lands
+  # in 99-local.rules, after 73-seat-late.rules has already turned the
+  # uaccess tag into an ACL, so the tag shows in `udevadm info` and nothing
+  # happens (measured on terra: tagged, no user ACL).
+  services.udev.packages = [
+    (pkgs.writeTextDir "lib/udev/rules.d/70-wiimote.rules" ''
+      SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
+      SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0330", TAG+="uaccess"
+    '')
+  ];
 
   home-manager.users.brian = { config, ... }: {
     home.file = {
