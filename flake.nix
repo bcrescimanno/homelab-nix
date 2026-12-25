@@ -29,6 +29,13 @@
     # recyclarrDotnetOverlay; delete both when the `recyclarr` entry in
     # overlayWorkarounds reports droppable.
     nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/5606428585071069beb163dd1449ae47c02c4309";
+    # TEMPORARY: terra's gamescope. The nixos-unstable rev of terra's last
+    # clean generation (gen 47): gamescope 3.17.0 is built whole from here,
+    # because the same source built against the 2026-12-16+ lock gave type-D
+    # corruption (hosts/terra-display-glitches.md, 2026-12-25).
+    # Consumed only by the gamescope pin in hosts/terra.nix; delete with it.
+    # Renovate must never move it (renovate.json, pinned-nixpkgs rule).
+    nixpkgs-terra-display.url = "github:NixOS/nixpkgs/0e38b80e89954d74990f056730ca713b6d95cdd6";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
