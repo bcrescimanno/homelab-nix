@@ -338,17 +338,17 @@
     },
     "nixpkgs-recyclarr": {
       "locked": {
-        "lastModified": 1798174791,
-        "narHash": "sha256-yyxEahWS+ccmHa6AyiVvTk5sPVWrT0b9ghM0pjxscak=",
+        "lastModified": 1798280482,
+        "narHash": "sha256-R4A7yx6lj6mqiQVs3i+qzyzi24fP5j1hGop9BTwOl8Q=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "5606428585071069beb163dd1449ae47c02c4309",
+        "rev": "406cce38bdf377844b6e98518009c2282c8db539",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "5606428585071069beb163dd1449ae47c02c4309",
+        "rev": "406cce38bdf377844b6e98518009c2282c8db539",
         "type": "github"
       }
     },
