@@ -28,7 +28,7 @@
     # Pinned by rev, so lock maintenance never moves it. Consumed only by
     # recyclarrDotnetOverlay; delete both when the `recyclarr` entry in
     # overlayWorkarounds reports droppable.
-    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/406cce38bdf377844b6e98518009c2282c8db539";
+    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/46022f36f868f1c60a04742a0c9a22c3abedc729";
     # TEMPORARY: terra's gamescope. The nixos-unstable rev of terra's last
     # clean generation (gen 47): gamescope 3.17.0 is built whole from here,
     # because the same source built against the 2026-12-16+ lock gave type-D
