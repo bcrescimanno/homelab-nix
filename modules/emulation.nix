@@ -509,6 +509,11 @@ let
         Hotkeys = {
           OpenPauseMenu = "SDL-0/LeftStick & SDL-0/RightStick";
           ShutdownVM = "SDL-0/Back & SDL-0/Start";
+          # Same quick save/load as Dolphin. Unlike there, Select and the
+          # stick clicks are real DualShock 2 buttons, so the combo also taps
+          # them in-game; PCSX2 hotkeys do not block game input.
+          SaveStateToSlot = "SDL-0/Back & SDL-0/RightStick";
+          LoadStateFromSlot = "SDL-0/Back & SDL-0/LeftStick";
         };
       };
     }];
@@ -596,6 +601,11 @@ let
         seed.Hotkeys = {
           Device = dolphinPad;
           "General/Stop" = "`Back` & `Start`";
+          # Quick save/load to the selected slot (1 unless changed). Stick
+          # clicks because GCPad1 binds nothing to them: Select+R would also
+          # press GameCube Z, triggers and D-pad are game buttons too.
+          "Save State/Save to Selected Slot" = "`Back` & `Thumb R`";
+          "Load State/Load from Selected Slot" = "`Back` & `Thumb L`";
         };
       }
     ];
