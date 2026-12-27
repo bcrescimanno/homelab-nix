@@ -260,6 +260,23 @@
         ];
       };
 
+      # python-roborock (HA's `roborock` integration) declares
+      # pycryptodome~=3.18, and nixpkgs moved pycryptodome to 4.6.0, so the
+      # runtime-deps check rejects the wheel. Only the version pin is wrong:
+      # with it relaxed, roborock's own suite (2585 tests, which cover its
+      # AES/padding paths) passes against 4.6.0. Tests stay on, so a real API
+      # break would still fail the build. Droppable when its
+      # `python3Packages.python-roborock` overlayWorkarounds entry builds clean.
+      roborockPycryptodomeOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            python-roborock = pyPrev.python-roborock.overridePythonAttrs (old: {
+              pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pycryptodome" ];
+            });
+          })
+        ];
+      };
+
       # TEMPORARY — REMOVE when the `recyclarr` overlayWorkarounds entry says
       # droppable (the weekly check-overlays run on rivendell). recyclarr is a
       # .NET app, and since the 2026-12-18 nixos-unstable the aarch64 dotnet
@@ -278,7 +295,7 @@
       };
 
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay aiopyarrNoTestsOverlay recyclarrDotnetOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay aiopyarrNoTestsOverlay roborockPycryptodomeOverlay recyclarrDotnetOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -399,6 +416,13 @@
           flaky = false;
           probe = "build";
           note = "test collection fails: aresponses' pytest-asyncio 0.26 reads FixtureManager._arg2fixturedefs, gone in pytest 9.2; tests skipped (lock PR #1192)";
+        };
+        # Deterministic metadata check; reproduces on x86_64.
+        "python3Packages.python-roborock" = {
+          arch = "any";
+          flaky = false;
+          probe = "build";
+          note = "pins pycryptodome~=3.18; nixpkgs has 4.6.0 and the runtime-deps check fails; relaxed, its 2585 tests pass (lock PR #1192)";
         };
         # Cache probe: the overlay exists because Hydra has no aarch64 dotnet,
         # and building unpatched recyclarr on rivendell would mean compiling
