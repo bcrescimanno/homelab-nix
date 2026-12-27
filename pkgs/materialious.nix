@@ -68,7 +68,11 @@
 #      UPDATE 1.18.37: upstream's Player.svelte now sets
 #      `defaultBandwidthEstimate: isAndroidTv() ? 50_000_000 : undefined` —
 #      the same value, but Android TV only, so a web build still gets nothing
-#      from it. a codec preference (`preferredVideo`) still has zero hits. Both patches stay.
+#      from it.
+#      UPDATE 1.19.21: Player.svelte now also sets `preferredVideo:
+#      [{ codec: 'avc' }]`, but again only under `isAndroidTv() &&
+#      !$playerAndroidTvAllowOtherCodecs`. A web build gets neither. Both
+#      patches stay.
 #   2. It moves config back to a runtime `replace_env_vars.sh` sed of VITE_
 #      placeholders, undoing the build-time baking below and re-opening the
 #      `#`-in-unquoted-dotenv truncation trap that installCheckPhase guards.
