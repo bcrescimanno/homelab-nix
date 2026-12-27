@@ -18,7 +18,7 @@
     # it. Consumed only by haOrjsonFixOverlay, which switches itself off once
     # our nixpkgs reaches 2026.12.2; then delete both (see the
     # home-assistant-orjson-fix overlayWorkarounds entry).
-    nixpkgs-ha.url = "github:NixOS/nixpkgs/406cce38bdf377844b6e98518009c2282c8db539";
+    nixpkgs-ha.url = "github:NixOS/nixpkgs/de7fe6d7a3c3ce92cc9f31911575d8f91a19e0ad";
     # TEMPORARY: recyclarr on the Pis only. From the 2026-12-18 nixos-unstable
     # on, the aarch64 dotnet bootstrap is broken (dotnet-stage0-sdk-10.0.115's
     # installPhase copies lib/dotnet-sdk-10.0.115-linux-arm64 out of a
