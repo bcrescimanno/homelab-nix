@@ -29,7 +29,7 @@
 # carry-over and the first-boot checks.
 # ---------------------------------------------------------------------------
 
-{ config, inputs, ... }:
+{ config, inputs, pkgs, ... }:
 
 {
   imports = [
@@ -133,6 +133,26 @@
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:03.1", ATTR{power/control}="on"
   '';
+
+  # Bitwarden's Firefox pop-out (passkey prompts, "pop out"), floated by a KWin
+  # script: Firefox retitles it after it opens, too late for a Konveyor rule.
+  # On by default, so being installed is what turns it on. KWin loads scripts
+  # at login only.
+  environment.systemPackages = [
+    (pkgs.runCommandLocal "celes-bitwarden-popout" { } ''
+      d=$out/share/kwin/scripts/celes-bitwarden-popout
+      install -Dm644 ${./celes-bitwarden-popout.js} $d/contents/code/main.js
+      cp ${pkgs.writeText "metadata.json" (builtins.toJSON {
+        KPackageStructure = "KWin/Script";
+        X-Plasma-API = "javascript";
+        KPlugin = {
+          Id = "celes-bitwarden-popout";
+          Name = "Float Bitwarden's Firefox pop-out";
+          EnabledByDefault = true;
+        };
+      })} $d/metadata.json
+    '')
+  ];
 
   # ---------------------------------------------------------------------------
   # Login
