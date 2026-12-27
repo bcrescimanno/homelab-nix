@@ -596,6 +596,11 @@ let
         seed.Hotkeys = {
           Device = dolphinPad;
           "General/Stop" = "`Back` & `Start`";
+          # Quick save/load to the selected slot (1 unless changed). Stick
+          # clicks because GCPad1 binds nothing to them: Select+R would also
+          # press GameCube Z, triggers and D-pad are game buttons too.
+          "Save State/Save to Selected Slot" = "`Back` & `Thumb R`";
+          "Load State/Load from Selected Slot" = "`Back` & `Thumb L`";
         };
       }
     ];
