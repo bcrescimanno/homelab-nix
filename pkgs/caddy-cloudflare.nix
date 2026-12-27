@@ -30,7 +30,7 @@
 
 {
   caddy,
-  hash ? "sha256-4Y3JgKVCpB5BD9bh3g3Q70o/hbK7uU53QUR1meu+EeA=",
+  hash ? "sha256-asVtRI1AzCslxdtVIX6jOwGi38nvroDKNe3x69lg6vM=",
 }:
 
 caddy.withPlugins {
