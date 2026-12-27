@@ -80,3 +80,16 @@ jobs:
         run: |
           nix build --no-link \
             .#nixosConfigurations.terra.config.system.build.toplevel
+      # It updates itself nightly too, and orthanc compiles its Wine so that it
+      # doesn't have to.
+      - name: Build liquidark closure
+        if: ${{ !cancelled() }}
+        run: |
+          nix build --no-link \
+            .#nixosConfigurations.liquidark.config.system.build.toplevel
+      # aurynna updates itself nightly from main as well (same module).
+      - name: Build aurynna closure
+        if: ${{ !cancelled() }}
+        run: |
+          nix build --no-link \
+            .#nixosConfigurations.aurynna.config.system.build.toplevel

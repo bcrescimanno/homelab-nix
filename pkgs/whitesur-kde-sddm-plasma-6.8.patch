@@ -1,0 +1,87 @@
+Plasma 6.8 removed VirtualKeyboardLoader from org.kde.breeze.components, so
+WhiteSur's SDDM theme fails to load ("Main.qml:316:9: VirtualKeyboardLoader
+is not a type"). Use the KWinVirtualKeyboard singleton instead.
+
+The Main.qml change from upstream PR vinceliuice/WhiteSur-kde#132 (commit
+68fc780, unmerged as of 2026-12-12). The PR adds it as a new WhiteSur-6.8
+directory whose other files are byte-identical to WhiteSur-6.2; nixpkgs
+builds without plasmashell, so install.sh installs WhiteSur-6.2, and the
+change is applied there instead.
+
+diff --git a/sddm/WhiteSur-6.2/Main.qml b/sddm/WhiteSur-6.2/Main.qml
+--- a/sddm/WhiteSur-6.2/Main.qml
++++ b/sddm/WhiteSur-6.2/Main.qml
+@@ -12,6 +12,7 @@ import Qt5Compat.GraphicalEffects
+ import org.kde.plasma.components 3.0 as PlasmaComponents3
+ import org.kde.plasma.plasma5support 2.0 as P5Support
+ import org.kde.kirigami 2.20 as Kirigami
++import org.kde.plasma.workspace.keyboardlayout as Keyboards
+ 
+ import org.kde.breeze.components
+ 
+@@ -69,7 +70,7 @@ Item {
+         anchors.fill: parent
+ 
+         property bool uiVisible: true
+-        property bool blockUI: mainStack.depth > 1 || userListComponent.mainPasswordBox.text.length > 0 || inputPanel.keyboardActive || config.type !== "image"
++        property bool blockUI: mainStack.depth > 1 || userListComponent.mainPasswordBox.text.length > 0 || Keyboards.KWinVirtualKeyboard.visible || config.type !== "image"
+ 
+         hoverEnabled: true
+         drag.filterChildren: true
+@@ -206,7 +207,7 @@ Item {
+                     return parts.join(" • ");
+                 }
+ 
+-                actionItemsVisible: !inputPanel.keyboardActive
++                actionItemsVisible: !Keyboards.KWinVirtualKeyboard.visible
+                 actionItems: [
+                     ActionButton {
+                         icon.name: "/usr/share/sddm/themes/WhiteSur/assets/suspend_primary.svgz"
+@@ -313,16 +314,6 @@ Item {
+             }
+         }
+ 
+-        VirtualKeyboardLoader {
+-            id: inputPanel
+-
+-            z: 1
+-
+-            screenRoot: root
+-            mainStack: mainStack
+-            mainBlock: userListComponent
+-            passwordField: userListComponent.mainPasswordBox
+-        }
+ 
+         Component {
+             id: userPromptComponent
+@@ -350,7 +341,7 @@ Item {
+                     sddm.login(username, password, sessionButton.currentIndex)
+                 }
+ 
+-                actionItemsVisible: !inputPanel.keyboardActive
++                actionItemsVisible: !Keyboards.KWinVirtualKeyboard.visible
+                 actionItems: [
+                     ActionButton {
+                         icon.name: "/usr/share/sddm/themes/WhiteSur/assets/suspend_primary.svgz"
+@@ -452,12 +443,16 @@ Item {
+ 
+                 text: i18ndc("plasma_lookandfeel_org.kde.lookandfeel", "Button to show/hide virtual keyboard", "Virtual Keyboard")
+                 font.pointSize: config.fontSize
+-                icon.name: inputPanel.keyboardActive ? "input-keyboard-virtual-on" : "input-keyboard-virtual-off"
++                icon.name: Keyboards.KWinVirtualKeyboard.visible ? "input-keyboard-virtual-on" : "input-keyboard-virtual-off"
+                 onClicked: {
+-                    // Otherwise the password field loses focus and virtual keyboard
+-                    // keystrokes get eaten
+-                    userListComponent.mainPasswordBox.forceActiveFocus();
+-                    inputPanel.showHide()
++                    if (Keyboards.KWinVirtualKeyboard.visible) {
++                        Keyboards.KWinVirtualKeyboard.active = false;
++                    } else {
++                        // Otherwise the password field loses focus and virtual keyboard
++                        // keystrokes get eaten
++                        userListComponent.mainPasswordBox.forceActiveFocus();
++                        Keyboards.KWinVirtualKeyboard.forceActivate();
++                    }
+                 }
+                 visible: false
+ 

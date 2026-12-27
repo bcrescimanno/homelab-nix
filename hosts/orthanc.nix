@@ -387,7 +387,7 @@
   };
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/orthanc.nix" ];
+    imports = [ inputs.dotfiles.homeModules.orthanc ];
   };
 
   # ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "timezone": "America/Los_Angeles",
   "dependencyDashboardApproval": false,
   "prHourlyLimit": 10,
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
@@ -18,11 +19,23 @@
       "this. Splitting cheap inputs from nixpkgs is therefore not possible",
       "without repinning inputs to tags, which we do not want for unstable.",
       "",
-      "Automerges behind the three required status checks on main, which include",
-      "a native build of all four host closures. Measured cost of a real nixpkgs",
-      "bump: 42 min on rivendell's aarch64 runner, 13s on orthanc. Twice weekly",
-      "caps that at ~84 min/week on a host that is also serving Caddy, HA, DNS",
-      "and ntfy while it builds.",
+      "NIGHTLY, and that is the update cadence of the whole lab: every host,",
+      "servers included, pulls main nightly (homelab-upgrade in base.nix). The",
+      "window is 20:00-02:59 Pacific so the lock is built and merged before",
+      "orthanc's 04:00 upgrade, and that keeps the PR's aarch64 build clear of",
+      "rivendell's own 04:20 upgrade (see hosts/rivendell.nix).",
+      "",
+      "A schedule only fires if Renovate RUNS inside it, and GitHub's cron is",
+      "best-effort: renovate.yml's six-hourly entry started 1-3 times a day,",
+      "hours late, and missed this window on both of its first nights",
+      "(2026-12-04/05) while four inputs moved. So renovate.yml also runs",
+      "hourly at :41 across 03-10 UTC (the window in both PST and PDT); any",
+      "one of those landing is enough.",
+      "",
+      "Was Tue/Sat while a real nixpkgs bump cost 42 min on rivendell's aarch64",
+      "runner. Since the move to nixos-unstable (#1043, 2026-11-28) lock PRs",
+      "build in 4-10 min, so that reason is gone. Automerges behind the required",
+      "checks on main, which build every host's closure.",
       "",
       "A lock that moves the Go module graph invalidates the caddy-cloudflare",
       "FOD hash. lock-pin-fixup.yml recomputes it on this PR and pushes the fix",
@@ -30,14 +43,14 @@
       "Renovate treating the branch as its own afterwards."
     ],
     "enabled": true,
-    "schedule": ["on tuesday", "on saturday"],
+    "schedule": ["* 20-23 * * *", "* 0-2 * * *"],
     "automerge": true,
     "automergeType": "pr"
   },
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["\\.nix$"],
+      "managerFilePatterns": ["/\\.nix$/"],
       "matchStrings": [
         "image = \"(?<depName>[^:\"]+):(?<currentValue>[^@:\"]+)(?:@(?<currentDigest>[^\"]+))?\""
       ],
@@ -60,13 +73,25 @@
         "gate always caught it; it just was not allowed to block."
       ],
       "matchManagers": ["nix"],
-      "schedule": ["on tuesday", "on saturday"],
+      "schedule": ["* 20-23 * * *", "* 0-2 * * *"],
       "automerge": true,
       "automergeType": "pr"
     },
     {
-      "description": "Automerge container image digest updates after CI passes",
+      "description": [
+        "Container images: one grouped PR a night, in the same window as",
+        "lockFileMaintenance, automerged after CI and live at the 04:00-05:20",
+        "upgrades. Same cadence as nixpkgs on purpose: one rhythm for every",
+        "dependency, small batches to bisect, and post-upgrade-check covers",
+        "every podman-* unit. Grouping is what cut the noise; it was one PR per",
+        "digest at any hour (192 merges in three months). The two nightly PRs",
+        "touch different files (*.nix image lines vs flake.lock), so they never",
+        "conflict. qBittorrent's ls rebuilds (rule below) ride in the same",
+        "batch; Renovate files them as a separate major-group PR."
+      ],
       "matchManagers": ["custom.regex"],
+      "groupName": "container images",
+      "schedule": ["* 20-23 * * *", "* 0-2 * * *"],
       "pinDigests": true,
       "dependencyDashboardApproval": false,
       "automerge": true,
@@ -93,6 +118,18 @@
       ],
       "matchPackageNames": ["lscr.io/linuxserver/qbittorrent"],
       "versioning": "regex:^libtorrentv1-(?<compatibility>\\d+\\.\\d+\\.\\d+)_v1\\.2\\.\\d+-ls(?<major>\\d+)$"
+    },
+    {
+      "description": [
+        "Inputs pinned to a nixpkgs rev on purpose (each one's flake.nix",
+        "comment says why). Renovate's nix manager reads a rev in an input URL",
+        "as a digest and bumps it like any other: #1183 moved",
+        "nixpkgs-recyclarr off its pinned rev. These are deleted by hand,",
+        "never updated."
+      ],
+      "matchManagers": ["nix"],
+      "matchPackageNames": ["nixpkgs-recyclarr", "nixpkgs-terra-display"],
+      "enabled": false
     }
   ]
 }

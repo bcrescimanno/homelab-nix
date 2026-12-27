@@ -1,0 +1,62 @@
+layout {
+    center-focused-column "always"
+}
+
+monitor-profile "celes-panel" {
+    match name="^eDP-1$"
+    layout {
+        default-column-width { proportion 0.66; }
+        preset-column-widths { proportion 0.33; proportion 0.66; proportion 1.0; }
+        // Keeps the panel floating. Plasma docks it when a window is
+        // within 1px of its 8px margins, and `gaps 16` lands exactly there.
+        struts { top 1; }
+    }
+}
+
+// Window rules from liquidark's Hyprland (dotfiles .config/hypr/rules),
+// sized for the panel's 1440x900. Floating windows open centered, above
+// the row. Read only when a window opens: a title that arrives later is
+// too late. Later rules win, so these override config.kdl's for Steam.
+window-rule {
+    match app-id="^[Bb]itwarden$"
+    open-floating true
+    // Smaller than liquidark's 1000x800, which hid the whole 66% column
+    // (923x831) behind it. Keep under that.
+    default-column-width { fixed 760; }
+    default-window-height { fixed 640; }
+}
+
+// Mod+M's own class: matching the title would depend on when it arrives.
+window-rule {
+    match app-id=r#"^com\.mitchellh\.ghostty\.rmpc$"#
+    open-floating true
+    default-column-width { fixed 1100; }
+    default-window-height { fixed 750; }
+}
+
+window-rule {
+    match app-id="^steam$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="^steam$" title="^Steam$"
+    open-floating true
+    default-column-width { fixed 1200; }
+    default-window-height { fixed 750; }
+}
+
+window-rule {
+    match app-id="^steam$" title="^Friends List$"
+    open-floating true
+    default-column-width { fixed 460; }
+    default-window-height { fixed 750; }
+}
+
+window-rule {
+    match app-id=r#"^net\.lutris\.Lutris$"#
+    open-floating true
+    default-column-width { fixed 1200; }
+    default-window-height { fixed 750; }
+}
+

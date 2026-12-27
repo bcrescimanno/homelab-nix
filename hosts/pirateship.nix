@@ -101,7 +101,7 @@
   };
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/pirateship.nix" ];
+    imports = [ inputs.dotfiles.homeModules.pirateship ];
   };
 
   # ---------------------------------------------------------------------------

@@ -26,7 +26,7 @@
 #
 # Settings live in ~/.config/konveyor/config.kdl, written by the KCM (System
 # Settings → Window Management → Konveyor, or Meta+K → Settings) — user state,
-# not Nix, except the keys hosts/celes.nix sets through an included nix.kdl.
+# not Nix, except what modules/desktop/konveyor.nix puts in an included nix.kdl.
 #
 # A manual pin, invisible to Renovate and scripts/refresh-pins: upstream has
 # no releases and pushes most days, and a pinned commit means a bad one never
@@ -63,6 +63,31 @@ stdenv.mkDerivation {
     rev = "178b9f2291401a1bdf644ca1019d0940ae777231";
     sha256 = "0il8q3wxhny8jdi0dm60793asfzz97cvwpia272pzbrff2a48sx6";
   };
+
+  patches = [
+    # Ignore KWin's placeholder output. When the only monitor drops off the bus
+    # (liquidark's HDMI on every suspend/resume and DPMS-off), KWin swaps in a
+    # 1920x1080 "Placeholder-1" for ~2 s. Konveyor moved every workspace onto
+    # it, adopted KWin's relocation of each floating window there as the
+    # window's own position (adoptFloatingGeometry), and scaled that back up
+    # when the real output returned: Steam, Bitwarden & co. ended up clamped
+    # into the bottom-right corner with 75 px showing. Without the placeholder
+    # the workspaces wait as orphans (an engine state Konveyor already has for
+    # "no outputs"), floating positions stay untouched, and they return
+    # exactly where they were. Unfixed upstream as of 2026-12-09 — drop when a
+    # bump makes this fail to apply because upstream skips placeholders too.
+    ./konveyor-ignore-placeholder-output.patch
+
+    # Centre a row of columns that fits on the screen, as Hyprland's scrolling
+    # layout did, instead of pinning it to the left edge with all the free
+    # space on the right. Rides on `always-center-single-column` (no new config
+    # key for the settings page or `konveyor validate` to reject): that flag
+    # already centres a row of one, this extends it to any row that fits. A row
+    # wider than the screen scrolls exactly as before, and hosts on
+    # `center-focused-column "always"` (celes) never reach this code. Upstream
+    # has no option for it as of 2026-12-12 — re-check on each bump.
+    ./konveyor-center-fitting-row.patch
+  ];
 
   postPatch = ''
     substituteInPlace src/effect/plugin/metadata.json \

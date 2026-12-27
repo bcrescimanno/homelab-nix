@@ -101,6 +101,67 @@ Times are terra-local (PDT).
 - **Did not fix:** fix 3, fix 4, TV wall-power cycle, Steam refresh 120 Hz.
 - **Fixed:** fix 5 (off 17:50:04, WoL 17:51:06, Gaming Mode 17:51:37).
 
+### 2026-12-13 15:37 — A (late drop, missed by the resume check)
+- **Mode / trigger:** Gaming Mode, resume after 1h21m asleep (Steam's idle
+  sleep at 14:16), Steam on the Home menu, no game. Driver 620.85.02.
+- **Seen:** `terra-display-resume-check` read `connected` at 15:37:43 — the
+  pre-suspend cached state — and exited "nothing to do". At 15:37:44
+  gamescope logged `current connector 'HDMI-A-1' disconnected` / `cannot find
+  any connected connector!`; at 15:37:50 it found the TV again and re-selected
+  HDMI-A-1, but the TV stayed black. `gamescopectl screenshot` clean (Steam
+  Home at 4K). `drm_info`: HDMI-A-1 connected, CRTC active with an FB,
+  link-status Good, Colorspace BT2020_RGB, HDR metadata set — nothing wrong
+  visible from the kernel side.
+- **Did not fix:** fix 2 (`detect`; gamescope logged no new event).
+- **Fixed:** fix 3 (`terra-display-recover now`, 15:40; gamescope re-selected
+  HDMI-A-1 at 3840x2160@60).
+- **Gap:** the resume check returns on the first `connected` read, so a drop
+  that lands after it is never seen. Here, gamescope re-attaching on its own
+  was not enough to restore the picture.
+
+### 2026-12-16 08:24 — D (regression: gamescope 3.17.1)
+- **Mode / trigger:** Gaming Mode, first resume after the 05:24 auto-reboot
+  into gen 42, whose lock brought Jovian 44bbab0b (gamescope{,-session}
+  3.17.0 → 3.17.1). Nobody looked at the TV between that boot and the
+  resume, so the resume was not necessarily the trigger. No Desktop↔Gaming
+  switch beforehand. Driver 620.85.02 and kernel 7.3.8 unchanged.
+- **Seen:** HDMI-A-1 gone for 3 s on resume, back on its own (resume-check
+  correctly did nothing). `gamescopectl screenshot` clean; `drm_info`: one
+  plane, XBGR2101010 NVIDIA block-linear, BT2020_RGB + HDR, link-status Good —
+  the same picture as 2026-10-12 17:41.
+- **Did not fix:** two warm reboots (08:24, 08:25), fix 5 (off 08:32:33 –
+  08:33:40, WoL).
+- **Fixed:** one-shot boot of gen 41 (gamescope 3.17.0 / session 3.17.0-3),
+  08:35 — the only display-path difference between the two generations.
+  Both are pinned back to 3.17.0 in `hosts/terra.nix` until a newer
+  gamescope is retested.
+
+### 2026-12-25 ~13:10 — D (regression: wlroots/Xwayland under pinned gamescope 3.17.0)
+- **Mode / trigger:** Gaming Mode, every boot of gen 48 (05:23 nightly
+  upgrade, the first since 2026-12-18 because lock PR #1159 was blocked a
+  week), cold boot included. Driver 620.85.02 and kernel 7.3.9 unchanged
+  from gen 47.
+- **Seen:** regions drawn in the wrong place with wrong colours, heavy
+  flicker. gamescope *was* the pinned 3.17.0, but a new build of it: the
+  lock rebuilt it against wlroots 0.20.2 → 0.20.3 and Xwayland 24.1.15 →
+  26.1.0 (libinput 1.32 → 1.33 too). Nothing else in the display path moved.
+  gamescope log: HDMI-A-1 at 3840x2160@60, plus two `returned zero
+  modifiers` errors for DRM formats AB48/XB48 (not known whether new).
+  No screenshot or `drm_info` taken.
+- **Did not fix:** cold reboot.
+- **Fixed:** gen 47 as boot default + reboot, 13:18.
+- **Bisect (warm reboots, gen 47 clean before each):**
+  - gen 49, wlroots 0.20.2 + Xwayland 24.1.15 held, 13:25: **corrupt**.
+    The running gamescope's loaded store paths differed from gen 47's only
+    in libinput 1.33.0, libwacom 2.20.1 and the toolchain-rebuilt
+    wlroots/gamescope. Xwayland, Steam, kernel, initrd, NVIDIA and `/etc`
+    were identical once store hashes were normalised.
+  - gen 50, gamescope built whole from gen 47's nixpkgs (gen 47's exact
+    store path, `c4b7qxlz…`), everything else today's, 13:29: **clean**.
+- **Kept:** gen 50's pin (`hosts/terra.nix`, `nixpkgs-terra-display`
+  input). Culprit is libinput 1.33, libwacom 2.20.1 or the toolchain —
+  not narrowed further.
+
 ## Working hypotheses
 
 Not conclusions — update as entries accumulate.
@@ -110,6 +171,13 @@ Not conclusions — update as entries accumulate.
   power-off. The second looks like state held by the GPU itself (its firmware
   keeps running through suspend and warm reboot), set off by Desktop→Gaming
   transitions or a long TV-off.
+- A third: a gamescope release (3.17.1, 2026-12-16) that produces type D on
+  every boot. Before working down the fix ladder, check whether gamescope
+  changed since the last clean session; a one-shot boot of the previous
+  generation (`bootctl set-oneshot <entry>`) answers it in one reboot.
+  2026-12-25 widened this: the same gamescope version rebuilt against newer
+  wlroots/Xwayland did it too, so compare gamescope's **closure**
+  (`nix store diff-closures` of the two gamescope paths), not its version.
 - Worth capturing on the next type D, before fixing it:
   `gamescopectl screenshot` (clean or not), `sudo nix shell nixpkgs#drm_info
   -c drm_info`, the driver version, and the last mode switch / TV-off before it.

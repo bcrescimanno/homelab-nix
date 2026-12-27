@@ -95,9 +95,13 @@ in
     # the rollback below.
     systemd.services.homelab-upgrade.serviceConfig = {
       StateDirectory = "homelab-upgrade";
-      ExecStartPre = toString (pkgs.writeShellScript "homelab-upgrade-record-previous" ''
-        ${pkgs.coreutils}/bin/readlink -f /run/current-system > ${prevFile}
-      '');
+      # A list, so a host can add its own ExecStartPre (terra waits for the
+      # network after its wake timer) without an option conflict.
+      ExecStartPre = [
+        (toString (pkgs.writeShellScript "homelab-upgrade-record-previous" ''
+          ${pkgs.coreutils}/bin/readlink -f /run/current-system > ${prevFile}
+        ''))
+      ];
     };
 
     systemd.services.homelab-upgrade-check = {

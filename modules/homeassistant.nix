@@ -244,7 +244,7 @@
       # Never create a HomeKit bridge in the UI again; add it here.
       #
       # Ports: 21064 Office, 21065 Kitchen, 21066 Hall, 21067 Boys Bathroom,
-      # 21068 Outside.
+      # 21068 Outside, 21069 Master Bedroom, 21070 Living Room.
       #
       # Only explicit include_entities, never include_domains. The old
       # domain-wide filter exposed about 40 accessories: Music Assistant
@@ -305,6 +305,16 @@
             # pressure or trend service, so the bridge would skip them anyway.
             # Eve's own app shows pressure through a vendor characteristic HA
             # cannot emit.
+          ])
+          # The Litter-Robots go in as their cycle SCRIPTS, which HomeKit shows
+          # as momentary switches. Never the vacuum entity: its HomeKit "off" is
+          # vacuum.stop, which powers the robot off. See
+          # modules/ha-litter-robots.nix.
+          (bridge "HASS Master Bedroom" 21069 [
+            "script.cycle_master_bedroom_litter_box"
+          ])
+          (bridge "HASS Living Room" 21070 [
+            "script.cycle_living_room_litter_box"
           ])
         ];
     };

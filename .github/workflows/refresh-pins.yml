@@ -9,8 +9,20 @@ name: Refresh manual pins
 # against main's lock, and a lock that moves the hash cannot reach main until the
 # hash is fixed — so this run sees "current" while the lock PR sits blocked
 # (#821). lock-pin-fixup.yml fixes the hash on the lock PR itself. For Caddy
-# this weekly run is only a backstop for hand-edited locks; it remains the only
-# thing that moves materialious.
+# this run is only a backstop for hand-edited locks; it remains the only thing
+# that moves materialious.
+#
+# NIGHTLY, alongside the lock (renovate.json's lockFileMaintenance window,
+# 20:00-02:59 Pacific). 04:23 UTC is 20:23 PST / 21:23 PDT, inside that window
+# in both. Was weekly (Wednesdays) until upstream started shipping Materialious
+# releases almost daily: 1.19.6-1.19.9 all landed in the four days after a
+# Wednesday run, and the pin then sat behind for a week.
+#
+# The PR is still NOT armed for automerge — a Materialious bump needs a human
+# browser test (see pkgs/materialious.nix). Because the branch is a stable
+# force-push target, a nightly run while the PR is open moves it IN PLACE to
+# the newest tag: whatever was browser-tested is only what is merged if the PR
+# head has not changed since. Check the version in the PR title/diff at merge.
 #
 # RUNS ON ORTHANC, not the Pi. The Caddy FOD is vendored Go source rather than
 # compiled output, so its hash is architecture-independent and an x86_64 result
@@ -31,7 +43,7 @@ name: Refresh manual pins
 
 on:
   schedule:
-    - cron: '0 13 * * 3'
+    - cron: '23 4 * * *'
   workflow_dispatch:
 
 permissions:

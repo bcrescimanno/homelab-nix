@@ -107,7 +107,7 @@
   };
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/mirkwood.nix" ];
+    imports = [ inputs.dotfiles.homeModules.mirkwood ];
   };
 
   # ---------------------------------------------------------------------------

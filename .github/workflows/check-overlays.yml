@@ -9,9 +9,10 @@ name: Overlay expiry probe
 # build would say nothing about whether those patches are still load-bearing,
 # so the probe skips them loudly rather than reporting a false all-clear.
 #
-# Sunday, deliberately: lockFileMaintenance lands Saturday, so this asks the
-# question against the freshest nixpkgs available, and it stays clear of the
-# Wednesday refresh-pins slot so the two never contend for a runner.
+# Sunday, at 14:00 UTC: lockFileMaintenance lands nightly (renovate.json) in the
+# Pacific evening, so this asks against a lock at most a day old and never
+# contends with a lock PR's build. It stays clear of the Wednesday refresh-pins
+# slot so the two never contend for a runner either.
 #
 # This is the SLOWEST scheduled job in the repo — from-source builds running
 # full test suites. That is why it is weekly, why

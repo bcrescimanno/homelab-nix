@@ -77,7 +77,12 @@
 #                ships free replacement fonts and DSP ROMs in its own Sys/GC.
 #                Multi-disc games are Game.m3u/ folders holding the discs and
 #                a same-named playlist — Dolphin swaps discs from it.
-#   Wii U        wiiu/keys.txt — Cemu reads it through a symlink at
+#   Wii          nothing to supply either; saves go to Dolphin's own NAND in
+#                ~/.local/share/dolphin-emu/Wii (backed up). The library is
+#                Redump's NKit RVZ set, which Dolphin plays but flags as NKit
+#                (trimmed, so not checksum-identical to Redump). Same
+#                Game.m3u/ convention for its one two-disc game.
+#   Wii U       wiiu/keys.txt — Cemu reads it through a symlink at
 #                ~/.local/share/Cemu/keys.txt (below); games as .wua
 #   Xbox         xbox/mcpx_1.0.bin and xbox/Complex_4627.bin (names fixed by
 #                xemuSettings below). The HDD image is NOT a BIOS: it holds the
@@ -213,10 +218,19 @@
 #
 # STILL A ONE-TIME UI STEP (Desktop Mode, the Steam controller as a mouse):
 # Cemu and Azahar key their controller profiles by SDL GUID, which is not
-# something to guess in Nix — map the controller once in each. Wii games
-# need the Wii Remote emulated in Dolphin (pointer on the right stick or
-# Steam Input gyro, shake and tilt on spare buttons), often per game. Those
+# something to guess in Nix — map the controller once in each. Those
 # profiles are backed up.
+#
+# Wii games use REAL Wii Remotes (RVL-036, MotionPlus inside) through a
+# Mayflash DolphinBar in mode 4, not an emulated remote: Steam Input does not
+# pass the Steam Controller's gyro through, so an emulated remote gets a
+# pointer at best. The bar is the remotes' Bluetooth receiver and sensor bar
+# in one, and shows up as one USB HID device per remote (057e:0306, or
+# 057e:0330 for the RVL-CNT-01-TR revision), so terra's own Bluetooth never
+# pairs them and Steam never sees them. Dolphin opens their hidraw nodes
+# directly — hence the udev rule below — and Wii Remote 1 is set to "Real"
+# with continuous scanning, so a remote that wakes (1+2, or the red sync
+# button with the bar in mode 4) is picked up without visiting the menu.
 
 { config, pkgs, lib, utils, ... }:
 
@@ -294,7 +308,7 @@ let
         "(Steam → Add a Game → Add a Non-Steam Game)."])
     os.execv("${es-de}/bin/es-de", ["es-de"])
   '';
-  nasSystems = [ "pcenginecd" "gc" "dreamcast" "saturn" "neogeocd" "psx" "psp" "ps2" ];
+  nasSystems = [ "pcenginecd" "gc" "dreamcast" "saturn" "neogeocd" "psx" "psp" "ps2" "wii" ];
 
   es-de = pkgs.callPackage ../pkgs/es-de.nix { };
 
@@ -402,7 +416,7 @@ let
   # The package with each of `bins` wrapped to merge `spec` into its config
   # first. `aliases` are other names for a wrapped binary (Cemu ships `cemu`
   # as a symlink to `Cemu`), re-pointed so they cannot bypass the wrapper.
-  configured = { pkg, bins, aliases ? { }, spec, launch ? bin: "${pkg}/bin/${bin}" }:
+  configured = { pkg, bins, aliases ? { }, spec, launch ? bin: "${pkg}/bin/${bin}", wrapperArgs ? [ ] }:
     let specFile = pkgs.writeText "${pkg.pname}-config.json" (builtins.toJSON spec);
     in pkgs.symlinkJoin {
       name = "${pkg.pname}-configured-${pkg.version}";
@@ -410,7 +424,7 @@ let
       nativeBuildInputs = [ pkgs.makeWrapper ];
       postBuild = lib.concatMapStrings (bin: ''
         rm "$out/bin/${bin}"
-        makeWrapper ${launch bin} "$out/bin/${bin}" --run "${configMerge} ${specFile}"
+        makeWrapper ${launch bin} "$out/bin/${bin}" --run "${configMerge} ${specFile}" ${lib.escapeShellArgs wrapperArgs}
       '') bins
       + lib.concatStrings (lib.mapAttrsToList (alias: target: ''
         ln -sfn ${target} "$out/bin/${alias}"
@@ -495,6 +509,11 @@ let
         Hotkeys = {
           OpenPauseMenu = "SDL-0/LeftStick & SDL-0/RightStick";
           ShutdownVM = "SDL-0/Back & SDL-0/Start";
+          # Same quick save/load as Dolphin. Unlike there, Select and the
+          # stick clicks are real DualShock 2 buttons, so the combo also taps
+          # them in-game; PCSX2 hotkeys do not block game input.
+          SaveStateToSlot = "SDL-0/Back & SDL-0/RightStick";
+          LoadStateFromSlot = "SDL-0/Back & SDL-0/LeftStick";
         };
       };
     }];
@@ -503,12 +522,24 @@ let
   dolphin = configured {
     pkg = pkgs.dolphin-emu;
     bins = [ "dolphin-emu" ];
+    # Steam points SDL at a file naming the PHYSICAL controller behind its
+    # virtual pad, and SDL3 then renames the opened pad after it ("Steam
+    # Controller" today; it would change with the controller). Dolphin keys
+    # every binding by that name, so with the file visible the pad and the
+    # Stop hotkey below bound to nothing (2026-12-25: SDL saw the presses,
+    # Dolphin's device was "SDL/0/Steam Controller"). Without it the name is
+    # always SDL's database name for 28de:11ff, "Steam Virtual Gamepad".
+    wrapperArgs = [ "--unset" "SteamVirtualGamepadInfo" ];
     spec = [
       {
         format = "ini";
         path = "${home}/.config/dolphin-emu/Dolphin.ini";
         set = {
-          Core.GFXBackend = "Vulkan";
+          Core = {
+            GFXBackend = "Vulkan";
+            # Pick up a real Wii Remote the moment it wakes (see "Controllers").
+            WiimoteContinuousScanning = "True";
+          };
           Display.Fullscreen = "True";
           Interface.ConfirmStop = "False";
           Analytics = {
@@ -557,12 +588,24 @@ let
           "Rumble/Motor" = "`Motor`";
         };
       }
+      # Wii Remote 1 is the real remote behind the DolphinBar: 0 none,
+      # 1 emulated, 2 real. Remotes 2-4 stay as Dolphin leaves them.
+      {
+        format = "ini";
+        path = "${home}/.config/dolphin-emu/WiimoteNew.ini";
+        set.Wiimote1.Source = "2";
+      }
       {
         format = "ini";
         path = "${home}/.config/dolphin-emu/Hotkeys.ini";
         seed.Hotkeys = {
           Device = dolphinPad;
           "General/Stop" = "`Back` & `Start`";
+          # Quick save/load to the selected slot (1 unless changed). Stick
+          # clicks because GCPad1 binds nothing to them: Select+R would also
+          # press GameCube Z, triggers and D-pad are game buttons too.
+          "Save State/Save to Selected Slot" = "`Back` & `Thumb R`";
+          "Load State/Load from Selected Slot" = "`Back` & `Thumb L`";
         };
       }
     ];
@@ -729,6 +772,22 @@ let
 in
 {
   environment.systemPackages = [ es-de retroarch ] ++ standaloneEmulators;
+
+  # Real Wii Remotes behind the DolphinBar (see "Controllers"): Dolphin talks
+  # to them over hidraw, which is root-only by default. nixpkgs' dolphin-emu
+  # ships no udev rules, so this is Dolphin's own upstream rule for the two
+  # remote models, given to whoever holds the seat (uaccess).
+  #
+  # A package with a 70- file, NOT services.udev.extraRules: extraRules lands
+  # in 99-local.rules, after 73-seat-late.rules has already turned the
+  # uaccess tag into an ACL, so the tag shows in `udevadm info` and nothing
+  # happens (measured on terra: tagged, no user ACL).
+  services.udev.packages = [
+    (pkgs.writeTextDir "lib/udev/rules.d/70-wiimote.rules" ''
+      SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0306", TAG+="uaccess"
+      SUBSYSTEM=="hidraw*", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0330", TAG+="uaccess"
+    '')
+  ];
 
   home-manager.users.brian = { config, ... }: {
     home.file = {

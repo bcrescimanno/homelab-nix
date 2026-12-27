@@ -1,0 +1,12 @@
+--- a/src/core/layout/strip/columnstripview.cpp
++++ b/src/core/layout/strip/columnstripview.cpp
+@@ -113,6 +113,9 @@
+     if (rowWidth > view.width()) {
+         return std::clamp(scrollPosition, alignedStart, alignedStart + rowWidth - view.width());
+     }
++    if (m_options->layout.alwaysCenterSingleColumn) {
++        return alignedStart - (view.width() - rowWidth) / 2.0;
++    }
+     return alignedStart;
+ }
+ 

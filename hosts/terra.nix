@@ -266,6 +266,17 @@ in
   # memory — half of terra's RAM). Both are Deck assumptions.
   jovian.steamos.enableDefaultCmdlineConfig = false;
 
+  # No screen reader. Jovian's steam module and plasma6 both default
+  # services.orca.enable on, which installs orca.service for steamos-manager
+  # to start whenever Steam's ScreenReaderEnabled is set. A Steam first-run
+  # setup after a CMOS reset (2026-12-12) left that flag on, and Orca then
+  # ran in every Gaming Mode session. Without the unit there is nothing for
+  # the Steam toggle to start. Jovian also adds an EnvironmentFile drop-in for
+  # orca.service, which on its own would generate a stub unit; masking it
+  # leaves nothing behind that a toggle could start.
+  services.orca.enable = false;
+  systemd.user.services.orca.enable = false;
+
   # Direct scan-out is off: gamescope composites every frame itself instead of
   # handing a client's buffer straight to a KMS plane. With scan-out on, the TV
   # intermittently showed screen-wide corruption — smeared colours, regions
@@ -312,6 +323,86 @@ in
               --replace-fail '"$(readlink /nix/var/nix/profiles/system/kernel)"' '"$(readlink -f /nix/var/nix/profiles/system/kernel)"'
           done
         '';
+      });
+    })
+
+    # gamescope{,-session} held at 3.17.0 / 3.17.0-3. Jovian 44bbab0b
+    # (2026-12-16) moved both to 3.17.1 and the first boot on it gave type-D
+    # scan-out corruption (hosts/terra-display-glitches.md, 2026-12-16) that a
+    # cold power-off did not clear; one-shot booting the previous generation —
+    # whose only display-path difference is these two packages — did. Pinned
+    # to Jovian's own previous sources, so this is exactly what gen 41 ran.
+    #
+    # Not in overlayWorkarounds for the same reason as jovian-stubs: its probes
+    # see plain nixpkgs, not Jovian's gamescope. The throw is the probe: once
+    # Jovian moves past the `known` versions the lock PR fails to evaluate
+    # terra, and the new version gets retested (one-shot boot, then delete
+    # this block).
+    #
+    # Jovian d8f1b9cc (2026-12-18) moved both to 3.17.2 and fired this on lock
+    # PR #1159. 3.17.2 is NOT retested yet: it was added to `known` to unblock
+    # the lock while terra stays on 3.17.0 (3.17.1 stays listed only so this
+    # evaluates against the lock from before that PR). Retest 3.17.2 (or
+    # whatever is current) and delete this block — extending `known` again only
+    # defers it.
+    #
+    # The module takes both from the pkgs.jovianPackages scope (top-level
+    # pkgs.gamescope is nixpkgs' and unused by the session), hence
+    # overrideScope; the scope's gamescope-wsi is `self.gamescope.override`,
+    # so it follows the pin as it followed Jovian's.
+    #
+    # Pinning gamescope's source was not enough: gamescope is also built
+    # whole from gen 47's nixpkgs (inputs.nixpkgs-terra-display), which
+    # yields gen 47's exact store path (c4b7qxlz…-gamescope-3.17.0). On
+    # 2026-12-25 the first lock in a week rebuilt the same 3.17.0 source
+    # against newer deps and type D came back on every boot, cold included
+    # (hosts/terra-display-glitches.md, 2026-12-25). Bisected on terra:
+    #   - holding wlroots 0.20.2 + Xwayland 24.1.15 only: still corrupt, with
+    #     libinput 1.33.0 / libwacom 2.20.1 and today's toolchain left as
+    #     the only differences in gamescope's loaded libraries;
+    #   - gamescope from the old nixpkgs, everything else today's: clean.
+    # So the cause is one of libinput 1.33, libwacom 2.20.1 or the toolchain
+    # rebuild — not yet narrowed further. gamescope is its own process, so
+    # its old closure never shares an address space with today's libraries
+    # (the NVIDIA userspace it loads comes from /run/opengl-driver, as it
+    # did in gen 47). When retiring this pin, retest with today's nixpkgs
+    # and compare gamescope's closure, not just its version.
+    (final: prev: {
+      jovianPackages = prev.jovianPackages.overrideScope (jfinal: jprev:
+      let
+        displayPkgs = import inputs.nixpkgs-terra-display {
+          inherit (final.stdenv.hostPlatform) system;
+        };
+        known = [ "3.17.1" "3.17.2" ];
+        check = pkg: v:
+          if !(builtins.elem v known) then
+            throw "terra: Jovian's ${pkg} is now ${v}, past the ${final.lib.last known} this pin was written against. Retest it on terra (hosts/terra-display-glitches.md, 2026-12-16) and delete the gamescope pin in hosts/terra.nix."
+          else true;
+      in {
+        gamescope = assert check "gamescope" jprev.gamescope.version;
+          displayPkgs.gamescope.overrideAttrs (old: {
+            version = "3.17.0";
+            src = final.fetchFromGitHub {
+              owner = "ValveSoftware";
+              repo = "gamescope";
+              rev = "3.17.0";
+              fetchSubmodules = true;
+              hash = "sha256-7+KC69Ps86IkICMJdtg2x9b0A6SwE7ITKP0yibZ2bx8=";
+            };
+          });
+        # Session versions carry a package release ("3.17.1-1"); compare the
+        # gamescope part only.
+        gamescope-session = assert check "gamescope-session"
+          (builtins.head (final.lib.splitString "-" jprev.gamescope-session.version));
+          jprev.gamescope-session.overrideAttrs (old: {
+            version = "3.17.0-3";
+            src = final.fetchFromGitHub {
+              owner = "Jovian-Experiments";
+              repo = "PKGBUILDs-mirror";
+              rev = "jupiter-main/gamescope-3.17.0-3";
+              hash = "sha256-de8Pff7NTqHlEaZtvEbrlrgZ6WB8xewxw+1iDgSet8k=";
+            };
+          });
       });
     })
   ];
@@ -604,6 +695,27 @@ in
     Persistent = lib.mkForce false;
   };
 
+  # Wait for a real network before upgrading. network-online.target stays
+  # reached across suspend, so after the wake above the upgrade starts the
+  # same second the machine resumes, before the link is back. nix then cannot
+  # reach GitHub and quietly builds from its CACHED copy of the flake, and the
+  # switch fails anyway: Home Manager's activation touches ~/ROMs links, which
+  # triggers the /mnt/games NFS automount with no network. Both happened on
+  # 2026-12-18 (resume 05:20:47, failed 05:20:56, stale main without #1156).
+  # Two minutes, then fail loudly — an ntfy beats a silent stale upgrade.
+  # mkBefore: wait first, then post-upgrade-check.nix records the previous
+  # system.
+  systemd.services.homelab-upgrade.serviceConfig.ExecStartPre = lib.mkBefore [
+    (toString (pkgs.writeShellScript "homelab-upgrade-wait-network" ''
+      for _ in $(seq 24); do
+        ${pkgs.curl}/bin/curl -sS -o /dev/null --max-time 5 https://api.github.com && exit 0
+        sleep 5
+      done
+      echo "no route to GitHub 2 minutes after wake; not upgrading from a stale flake" >&2
+      exit 1
+    ''))
+  ];
+
   # Emulator saves are backed up (modules/emulation.nix) on the same terms:
   # backup.nix's 03:00/04:00 slots would elapse during suspend and fire on
   # resume, under a game, so terra's repos run on wake timers just ahead of
@@ -643,6 +755,8 @@ in
   # would never pick a kernel up. Nobody is on a living-room console at 05:30,
   # and Gaming Mode autostarts again on the way back up.
   homelab.reboot.auto = true;
+  # Also for NVIDIA, systemd, firmware and kernel parameters (reboot-policy.nix).
+  homelab.reboot.wide = true;
 
   # ---------------------------------------------------------------------------
   # SOPS Secrets
@@ -669,7 +783,7 @@ in
   # ---------------------------------------------------------------------------
 
   home-manager.users.brian = {
-    imports = [ "${inputs.dotfiles}/machines/terra.nix" ];
+    imports = [ inputs.dotfiles.homeModules.terra ];
   };
 
   system.stateVersion = "26.11";

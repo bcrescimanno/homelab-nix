@@ -16,7 +16,7 @@
 # It is now exposed as a flake output (`.#materialious`), which lets nix-update
 # compute `version`, `src.hash` and `npmDepsHash` on its own — the exact
 # objection that made this manual. scripts/refresh-pins does that, and
-# .github/workflows/refresh-pins.yml runs it weekly and opens a PR. That PR goes
+# .github/workflows/refresh-pins.yml runs it nightly and opens a PR. That PR goes
 # through the same required native builds as everything else, so a bump that
 # does not compile cannot merge.
 #
@@ -68,7 +68,11 @@
 #      UPDATE 1.18.37: upstream's Player.svelte now sets
 #      `defaultBandwidthEstimate: isAndroidTv() ? 50_000_000 : undefined` —
 #      the same value, but Android TV only, so a web build still gets nothing
-#      from it. a codec preference (`preferredVideo`) still has zero hits. Both patches stay.
+#      from it.
+#      UPDATE 1.19.21: Player.svelte now also sets `preferredVideo:
+#      [{ codec: 'avc' }]`, but again only under `isAndroidTv() &&
+#      !$playerAndroidTvAllowOtherCodecs`. A web build gets neither. Both
+#      patches stay.
 #   2. It moves config back to a runtime `replace_env_vars.sh` sed of VITE_
 #      placeholders, undoing the build-time baking below and re-opening the
 #      `#`-in-unquoted-dotenv truncation trap that installCheckPhase guards.
@@ -90,18 +94,18 @@
 
 buildNpmPackage rec {
   pname = "materialious";
-  version = "1.18.37";
+  version = "1.19.21";
 
   src = fetchFromGitHub {
     owner = "Materialious";
     repo = "Materialious";
     tag = version;
-    hash = "sha256-jAmzyyWa67WR5nWQbA/hcmKmLRwmTZpCaY3tdDQroHw=";
+    hash = "sha256-q2Ge+Q0JLjRvi6KU/SWxFoanOQKjTUphjIl0MD7Y8jI=";
   };
 
   sourceRoot = "${src.name}/materialious";
 
-  npmDepsHash = "sha256-BA0wpda45q5hl70hsqy4gG1lYQTkPJzP24KAyo2Kv3Y=";
+  npmDepsHash = "sha256-crKF8kXgeR5eYT5W4kr8nd71iZXx9hM6mmLazUIUmX4=";
 
   # WORKAROUND 1 — `sharp` (a devDependency reached via @capacitor/assets, and
   # used only to generate mobile app icons) has a postinstall that downloads a

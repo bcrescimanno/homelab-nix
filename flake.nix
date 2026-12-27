@@ -11,6 +11,23 @@
     # nixpkgs-unstable still said 26.11). We moved off it in March only for
     # libraop/cliairplay, long since in both channels.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # TEMPORARY: recyclarr on the Pis only. From the 2026-12-18 nixos-unstable
+    # on, the aarch64 dotnet bootstrap is broken (dotnet-stage0-sdk-10.0.115's
+    # installPhase copies lib/dotnet-sdk-10.0.115-linux-arm64 out of a
+    # stage0-vmr that contains no SDK, so Hydra has no aarch64 dotnet) and
+    # pirateship's recyclarr wedged lock PR #1159 for a week. This is the
+    # last nixos-unstable rev whose aarch64 recyclarr is on cache.nixos.org.
+    # Pinned by rev, so lock maintenance never moves it. Consumed only by
+    # recyclarrDotnetOverlay; delete both when the `recyclarr` entry in
+    # overlayWorkarounds reports droppable.
+    nixpkgs-recyclarr.url = "github:NixOS/nixpkgs/46022f36f868f1c60a04742a0c9a22c3abedc729";
+    # TEMPORARY: terra's gamescope. The nixos-unstable rev of terra's last
+    # clean generation (gen 47): gamescope 3.17.0 is built whole from here,
+    # because the same source built against the 2026-12-16+ lock gave type-D
+    # corruption (hosts/terra-display-glitches.md, 2026-12-25).
+    # Consumed only by the gamescope pin in hosts/terra.nix; delete with it.
+    # Renovate must never move it (renovate.json, pinned-nixpkgs rule).
+    nixpkgs-terra-display.url = "github:NixOS/nixpkgs/de7fe6d7a3c3ce92cc9f31911575d8f91a19e0ad";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
@@ -195,8 +212,90 @@
         ];
       };
 
+      # aiohomeconnect (Home Assistant's `home_connect` integration) is held at
+      # the version HA 2026.11 pins. nixpkgs bumped the library to 0.41.0 (its
+      # PR #583502) while HA stayed on 2026.11.x, which wants ==0.39.1. 0.41.0's
+      # event stream yields None once connected; HA 2026.11's listener reads
+      # `.ha_id` off it, the task dies with an AttributeError at startup, and no
+      # Home Connect push update arrives until the next restart, where it dies
+      # again. Entities still load and look healthy, so it failed silently from
+      # 2026-11-11 to 2026-11-30, taking the pizza preheat ping with it.
+      #
+      # HA 2026.12 handles the None and wants aiohomeconnect 0.43, so holding
+      # the old version there would break it the other way round. Hence the
+      # version guard: the overlay switches ITSELF off at 2026.12 and the lock
+      # bump that brings it needs no change here. Delete it once it is off.
+      homeConnectPinOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            aiohomeconnect =
+              if prev.lib.versionOlder prev.home-assistant.version "2026.12"
+              then pyPrev.aiohomeconnect.overridePythonAttrs (old: {
+                version = "0.39.1";
+                src = final.fetchFromGitHub {
+                  owner = "MartinHjelmare";
+                  repo = "aiohomeconnect";
+                  tag = "v0.39.1";
+                  hash = "sha256-RvbCWZX51K5+5HNPjcQBGiq7Lwo3ng3+UFOECATjIK4=";
+                };
+              })
+              else pyPrev.aiohomeconnect;
+          })
+        ];
+      };
+
+      # aiopyarr (HA's lidarr/radarr/sonarr integrations) is built without its
+      # tests. Its test-only dep aresponses pulls in pytest-asyncio_0 (0.26),
+      # whose plugin reads FixtureManager._arg2fixturedefs, which pytest 9.2
+      # removed, so every test module errors at collection. Nothing is wrong
+      # with aiopyarr itself; it broke lock PR #1192 on every architecture.
+      # pythonPackagesExtensions so it reaches HA's own python set (see
+      # pylitterbotNoFastmcpOverlay). Droppable when its `python3Packages.aiopyarr`
+      # overlayWorkarounds entry builds clean.
+      aiopyarrNoTestsOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            aiopyarr = pyPrev.aiopyarr.overridePythonAttrs { doCheck = false; };
+          })
+        ];
+      };
+
+      # python-roborock (HA's `roborock` integration) declares
+      # pycryptodome~=3.18, and nixpkgs moved pycryptodome to 4.6.0, so the
+      # runtime-deps check rejects the wheel. Only the version pin is wrong:
+      # with it relaxed, roborock's own suite (2585 tests, which cover its
+      # AES/padding paths) passes against 4.6.0. Tests stay on, so a real API
+      # break would still fail the build. Droppable when its
+      # `python3Packages.python-roborock` overlayWorkarounds entry builds clean.
+      roborockPycryptodomeOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            python-roborock = pyPrev.python-roborock.overridePythonAttrs (old: {
+              pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pycryptodome" ];
+            });
+          })
+        ];
+      };
+
+      # TEMPORARY — REMOVE when the `recyclarr` overlayWorkarounds entry says
+      # droppable (the weekly check-overlays run on rivendell). recyclarr is a
+      # .NET app, and since the 2026-12-18 nixos-unstable the aarch64 dotnet
+      # SDK fails to build from its own bootstrap (see the nixpkgs-recyclarr
+      # input), so Hydra has no aarch64 recyclarr and every Pi closure that
+      # contains it tries to compile dotnet on rivendell, and fails. Same
+      # version (8.8.1) on both revs, so this changes nothing about recyclarr
+      # except which nixpkgs built it. Not self-disabling: there is nothing to
+      # compare at eval time; the cache probe is the signal. Removing it is
+      # deleting this overlay, its piOverlays entry, the nixpkgs-recyclarr
+      # input and the overlayWorkarounds entry.
+      recyclarrDotnetOverlay = final: prev: {
+        recyclarr = (import inputs.nixpkgs-recyclarr {
+          system = final.stdenv.hostPlatform.system;
+        }).recyclarr;
+      };
+
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay aiopyarrNoTestsOverlay roborockPycryptodomeOverlay recyclarrDotnetOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -247,6 +346,22 @@
       # read as a default, and a default that silently means "not flaky" is the
       # failure mode this whole module exists to avoid.
       overlayWorkarounds = {
+        # Not an overlay: pkgs/wine-staging.nix, used by liquidark.
+        wine-staging-11-23 = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.wineWow64Packages.staging.version "11.23";
+          note = "nixpkgs' 11.21 can't read liquidark's CD drives; droppable (delete pkgs/wine-staging.nix) once nixpkgs has 11.23";
+        };
+        # Not an overlay: the override in hosts/aurynna-plasma.nix.
+        whitesur-kde-sddm-plasma-6-8 = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs: pkgs.whitesur-kde.version != "2024-11-18";
+          note = "WhiteSur's SDDM theme needs VirtualKeyboardLoader, gone in Plasma 6.8 (upstream PR #132). A new whitesur-kde release only MAY carry the fix: check it has sddm/WhiteSur-6.8, then delete the override and pkgs/whitesur-kde-sddm-plasma-6.8.patch";
+        };
         glances = {
           arch = "aarch64";
           flaky = false;
@@ -283,6 +398,43 @@
             || !(py.fastmcp-slim.meta.broken or false);
           note = "nixpkgs lists fastmcp as a core pylitterbot dep (upstream: optional `mcp` extra); fastmcp-slim is meta.broken with mcp >= 2, which broke rivendell eval on lock PR #989";
         };
+        # Eval probe: the unpatched package builds fine, it is just the wrong
+        # version for this HA. The second arm covers nixpkgs downgrading it.
+        home-connect-pin = {
+          arch = "any";
+          flaky = false;
+          probe = "eval";
+          droppableWhen = pkgs:
+            pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12"
+            || pkgs.lib.versionOlder pkgs.python3Packages.aiohomeconnect.version "0.41";
+          note = "aiohomeconnect 0.41 yields None on connect and kills HA 2026.11's Home Connect listener; HA 2026.12 handles it (the overlay is already inert there)";
+        };
+        # Deterministic, and reproduces on x86_64 too: the unpatched build is
+        # cheap pure Python, so a plain build probe is safe on rivendell.
+        "python3Packages.aiopyarr" = {
+          arch = "any";
+          flaky = false;
+          probe = "build";
+          note = "test collection fails: aresponses' pytest-asyncio 0.26 reads FixtureManager._arg2fixturedefs, gone in pytest 9.2; tests skipped (lock PR #1192)";
+        };
+        # Deterministic metadata check; reproduces on x86_64.
+        "python3Packages.python-roborock" = {
+          arch = "any";
+          flaky = false;
+          probe = "build";
+          note = "pins pycryptodome~=3.18; nixpkgs has 4.6.0 and the runtime-deps check fails; relaxed, its 2585 tests pass (lock PR #1192)";
+        };
+        # Cache probe: the overlay exists because Hydra has no aarch64 dotnet,
+        # and building unpatched recyclarr on rivendell would mean compiling
+        # (today: failing to compile) the .NET SDK. Droppable the week unpatched
+        # recyclarr substitutes: delete recyclarrDotnetOverlay and the
+        # nixpkgs-recyclarr input.
+        recyclarr = {
+          arch = "aarch64";
+          flaky = false;
+          probe = "cache";
+          note = "aarch64 dotnet-stage0-sdk-10.0.115 fails (stage0-vmr ships no linux-arm64 SDK) since the 2026-12-18 nixos-unstable; recyclarr taken from pinned nixpkgs 0e38b80 (2026-12-15) on the Pis; wedged lock PR #1159";
+        };
       };
 
       piModules = extraModules: [
@@ -313,13 +465,7 @@
         })
         disko.nixosModules.disko
         sops-nix.nixosModules.sops
-        home-manager.nixosModules.home-manager
-        {
-          nixpkgs.overlays = piOverlays;
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "backup";
-        }
+        { nixpkgs.overlays = piOverlays; }
         ./modules/base.nix
         ./modules/backup.nix
       ] ++ extraModules;
@@ -375,6 +521,7 @@
           ./modules/ha-dashboard.nix
           ./modules/ha-bathroom-lights.nix
           ./modules/ha-hood-light.nix
+          ./modules/ha-litter-robots.nix
           ./modules/ha-hvac-openings.nix
           ./modules/ha-pizza-preheat.nix
           ./modules/ha-daily-digest.nix
@@ -413,13 +560,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/backup.nix
           ./modules/monitoring.nix
@@ -443,14 +584,8 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
           inputs.jovian.nixosModules.default
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/backup.nix
           ./modules/emulation.nix
@@ -467,16 +602,41 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            nixpkgs.overlays = commonOverlays;
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-          }
+          { nixpkgs.overlays = commonOverlays; }
           ./modules/base.nix
           ./modules/laptop-update.nix
+          ./modules/desktop
           ./hosts/celes.nix
+        ];
+        specialArgs = { inherit inputs r2AccountId brianSshKey; };
+      };
+
+      # Brian's desktop, on trial beside Arch. See hosts/liquidark.nix.
+      liquidark = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          sops-nix.nixosModules.sops
+          { nixpkgs.overlays = commonOverlays; }
+          ./modules/base.nix
+          ./modules/desktop
+          ./modules/desktop-update.nix
+          ./hosts/liquidark.nix
+        ];
+        specialArgs = { inherit inputs r2AccountId brianSshKey; };
+      };
+
+      # Heather's desktop. See hosts/aurynna.nix.
+      aurynna = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          disko.nixosModules.disko
+          sops-nix.nixosModules.sops
+          { nixpkgs.overlays = commonOverlays; }
+          ./modules/base.nix
+          ./modules/desktop
+          ./modules/desktop-update.nix
+          ./hosts/aurynna.nix
         ];
         specialArgs = { inherit inputs r2AccountId brianSshKey; };
       };
