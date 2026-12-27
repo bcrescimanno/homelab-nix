@@ -266,6 +266,17 @@ in
   # memory — half of terra's RAM). Both are Deck assumptions.
   jovian.steamos.enableDefaultCmdlineConfig = false;
 
+  # No screen reader. Jovian's steam module and plasma6 both default
+  # services.orca.enable on, which installs orca.service for steamos-manager
+  # to start whenever Steam's ScreenReaderEnabled is set. A Steam first-run
+  # setup after a CMOS reset (2026-12-12) left that flag on, and Orca then
+  # ran in every Gaming Mode session. Without the unit there is nothing for
+  # the Steam toggle to start. Jovian also adds an EnvironmentFile drop-in for
+  # orca.service, which on its own would generate a stub unit; masking it
+  # leaves nothing behind that a toggle could start.
+  services.orca.enable = false;
+  systemd.user.services.orca.enable = false;
+
   # Direct scan-out is off: gamescope composites every frame itself instead of
   # handing a client's buffer straight to a KMS plane. With scan-out on, the TV
   # intermittently showed screen-wide corruption — smeared colours, regions
