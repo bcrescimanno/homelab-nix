@@ -11,14 +11,6 @@
     # nixpkgs-unstable still said 26.11). We moved off it in March only for
     # libraop/cliairplay, long since in both channels.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # TEMPORARY: Home Assistant only, from a nixpkgs-unstable rev that carries
-    # 2026.12.2 (nixpkgs #600547), the critical orjson security release
-    # (orjson → meteorjson). nixos-unstable was stuck at 2026-12-09 with
-    # 2026.12.1 when it shipped. Pinned by rev, so lock maintenance never moves
-    # it. Consumed only by haOrjsonFixOverlay, which switches itself off once
-    # our nixpkgs reaches 2026.12.2; then delete both (see the
-    # home-assistant-orjson-fix overlayWorkarounds entry).
-    nixpkgs-ha.url = "github:NixOS/nixpkgs/46022f36f868f1c60a04742a0c9a22c3abedc729";
     # TEMPORARY: recyclarr on the Pis only. From the 2026-12-18 nixos-unstable
     # on, the aarch64 dotnet bootstrap is broken (dotnet-stage0-sdk-10.0.115's
     # installPhase copies lib/dotnet-sdk-10.0.115-linux-arm64 out of a
@@ -252,23 +244,37 @@
         ];
       };
 
-      # Home Assistant 2026.12.2 ahead of our channel: the critical orjson
-      # security release (home-assistant.io/blog/2026/12/11), which replaces
-      # orjson with Trail of Bits' meteorjson fork. In nixpkgs the HA bump
-      # itself (#600547) brings meteorjson + its orjson shim, so HA from that
-      # rev is fixed on its own; the global orjson → meteorjson wrapper
-      # (#600461) was still in staging-next. The package set is imported with
-      # our own HA-affecting overlays so the pylitterbot fix still applies.
-      # Self-disabling, like homeConnectPinOverlay: once our nixpkgs has
-      # 2026.12.2 this is inert, and the nixpkgs-ha input and this overlay go.
-      haOrjsonFixOverlay = final: prev: {
-        home-assistant =
-          if prev.lib.versionOlder prev.home-assistant.version "2026.12.2"
-          then (import inputs.nixpkgs-ha {
-            system = final.stdenv.hostPlatform.system;
-            overlays = [ pylitterbotNoFastmcpOverlay homeConnectPinOverlay ];
-          }).home-assistant
-          else prev.home-assistant;
+      # aiopyarr (HA's lidarr/radarr/sonarr integrations) is built without its
+      # tests. Its test-only dep aresponses pulls in pytest-asyncio_0 (0.26),
+      # whose plugin reads FixtureManager._arg2fixturedefs, which pytest 9.2
+      # removed, so every test module errors at collection. Nothing is wrong
+      # with aiopyarr itself; it broke lock PR #1192 on every architecture.
+      # pythonPackagesExtensions so it reaches HA's own python set (see
+      # pylitterbotNoFastmcpOverlay). Droppable when its `python3Packages.aiopyarr`
+      # overlayWorkarounds entry builds clean.
+      aiopyarrNoTestsOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            aiopyarr = pyPrev.aiopyarr.overridePythonAttrs { doCheck = false; };
+          })
+        ];
+      };
+
+      # python-roborock (HA's `roborock` integration) declares
+      # pycryptodome~=3.18, and nixpkgs moved pycryptodome to 4.6.0, so the
+      # runtime-deps check rejects the wheel. Only the version pin is wrong:
+      # with it relaxed, roborock's own suite (2585 tests, which cover its
+      # AES/padding paths) passes against 4.6.0. Tests stay on, so a real API
+      # break would still fail the build. Droppable when its
+      # `python3Packages.python-roborock` overlayWorkarounds entry builds clean.
+      roborockPycryptodomeOverlay = final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyFinal: pyPrev: {
+            python-roborock = pyPrev.python-roborock.overridePythonAttrs (old: {
+              pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pycryptodome" ];
+            });
+          })
+        ];
       };
 
       # TEMPORARY — REMOVE when the `recyclarr` overlayWorkarounds entry says
@@ -289,7 +295,7 @@
       };
 
       commonOverlays = [ glancesOverlay ];
-      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay haOrjsonFixOverlay recyclarrDotnetOverlay ];
+      piOverlays = commonOverlays ++ [ musicAssistantOverlay maNoTorchOverlay pylitterbotNoFastmcpOverlay homeConnectPinOverlay aiopyarrNoTestsOverlay roborockPycryptodomeOverlay recyclarrDotnetOverlay ];
 
       # Every overlay above is a workaround for an upstream bug, and every one
       # of their comments ends with some form of "remove once nixpkgs fixes it".
@@ -403,15 +409,20 @@
             || pkgs.lib.versionOlder pkgs.python3Packages.aiohomeconnect.version "0.41";
           note = "aiohomeconnect 0.41 yields None on connect and kills HA 2026.11's Home Connect listener; HA 2026.12 handles it (the overlay is already inert there)";
         };
-        # Eval probe: nothing is broken, our channel is just behind a security
-        # release. Droppable (delete haOrjsonFixOverlay and the nixpkgs-ha
-        # input) the moment our own nixpkgs carries 2026.12.2.
-        home-assistant-orjson-fix = {
+        # Deterministic, and reproduces on x86_64 too: the unpatched build is
+        # cheap pure Python, so a plain build probe is safe on rivendell.
+        "python3Packages.aiopyarr" = {
           arch = "any";
           flaky = false;
-          probe = "eval";
-          droppableWhen = pkgs: pkgs.lib.versionAtLeast pkgs.home-assistant.version "2026.12.2";
-          note = "HA 2026.12.2 (orjson → meteorjson, critical security fix) taken from a pinned nixpkgs-unstable rev while nixos-unstable lagged at 2026.12.1";
+          probe = "build";
+          note = "test collection fails: aresponses' pytest-asyncio 0.26 reads FixtureManager._arg2fixturedefs, gone in pytest 9.2; tests skipped (lock PR #1192)";
+        };
+        # Deterministic metadata check; reproduces on x86_64.
+        "python3Packages.python-roborock" = {
+          arch = "any";
+          flaky = false;
+          probe = "build";
+          note = "pins pycryptodome~=3.18; nixpkgs has 4.6.0 and the runtime-deps check fails; relaxed, its 2585 tests pass (lock PR #1192)";
         };
         # Cache probe: the overlay exists because Hydra has no aarch64 dotnet,
         # and building unpatched recyclarr on rivendell would mean compiling
