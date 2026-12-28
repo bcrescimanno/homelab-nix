@@ -338,17 +338,17 @@
     },
     "nixpkgs-terra-display": {
       "locked": {
-        "lastModified": 1798349373,
-        "narHash": "sha256-XAV3FBCTe0PI9d5sTCkNANXyKLfm2SduHhOYrt5d90k=",
+        "lastModified": 1798439975,
+        "narHash": "sha256-vxPH6tnAVw5gLg5SOf6xZ9npCKWLmlgGbEUJyG854Y8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "de7fe6d7a3c3ce92cc9f31911575d8f91a19e0ad",
+        "rev": "d24c0a46e3e230002c9cad37ace0f551861b23ee",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "de7fe6d7a3c3ce92cc9f31911575d8f91a19e0ad",
+        "rev": "d24c0a46e3e230002c9cad37ace0f551861b23ee",
         "type": "github"
       }
     },
