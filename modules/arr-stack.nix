@@ -154,7 +154,7 @@ in
   virtualisation.oci-containers.containers = {
 
     gluetun = {
-      image = "ghcr.io/qdm12/gluetun:latest@sha256:1f3af7a5787debc28a72b739caf1e8602f71241b95da3878372aaf050ce39b95";
+      image = "ghcr.io/qdm12/gluetun:latest@sha256:8ea349fb19289cb48f47b2a29d780117bfeef6f8885e6c9d4115cd36d5353d29";
       autoStart = true;
       volumes = [
         "/var/lib/gluetun:/gluetun"
