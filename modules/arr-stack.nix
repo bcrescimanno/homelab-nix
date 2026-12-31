@@ -154,7 +154,7 @@ in
   virtualisation.oci-containers.containers = {
 
     gluetun = {
-      image = "ghcr.io/qdm12/gluetun:latest@sha256:c82194893755302d2c4207e8a1a78a465eda14ca905e840b67b52bd248e82c44";
+      image = "ghcr.io/qdm12/gluetun:latest@sha256:c7efbbfde069f96cb52a9ff423e9fd39e8816e71db1c65f9cc90492218198c01";
       autoStart = true;
       volumes = [
         "/var/lib/gluetun:/gluetun"
@@ -292,7 +292,7 @@ in
     };
 
     prowlarr = {
-      image = "lscr.io/linuxserver/prowlarr:latest@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f";
+      image = "lscr.io/linuxserver/prowlarr:latest@sha256:1e7ebf860496bf38d1fd2886a8589ec13b833f56f41e5a02f2ced826292673ae";
       autoStart = true;
       dependsOn = [ "gluetun" ];
       extraOptions = [ "--network=container:gluetun" ];
@@ -344,7 +344,7 @@ in
     };
 
     lidarr = {
-      image = "lscr.io/linuxserver/lidarr:latest@sha256:a41dc107e2ef71a8f6dd4dffb0e3d996dbdf1861203198f59b8a522953d1e77d";
+      image = "lscr.io/linuxserver/lidarr:latest@sha256:bf97a09d257a9b6545ffd6dc1d14ac9c1d87ad8a59e7ff18cc008ef20de9038a";
       autoStart = true;
       dependsOn = [ "gluetun" ];
       extraOptions = [ "--network=container:gluetun" ];
@@ -360,7 +360,7 @@ in
     };
 
     sabnzbd = {
-      image = "lscr.io/linuxserver/sabnzbd:latest@sha256:361b58afad0cd626c467b70ee96380e8d06b7770146d5013271245fa3cc9590a";
+      image = "lscr.io/linuxserver/sabnzbd:latest@sha256:dfadf85afbfbc13e93454e6f281cfdfc0ede61f91430274c095d35905862466b";
       autoStart = true;
       dependsOn = [ "gluetun" ];
       extraOptions = [ "--network=container:gluetun" ];
