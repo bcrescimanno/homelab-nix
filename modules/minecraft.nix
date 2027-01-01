@@ -46,7 +46,7 @@ let
 
   # Fully qualified: nixpkgs 26.11 no longer defines unqualified-search-registries,
   # so a bare "itzg/..." short name fails to resolve at pull time (podman exit 125).
-  image = "docker.io/itzg/minecraft-server:java21@sha256:3f8f23e87c8511c5720468dfcda271a0af8202226e0b0bead954791b9788f0be";
+  image = "docker.io/itzg/minecraft-server:java21@sha256:edf11d12b7f2b1cb9bcc5ac7c3cc090e252e19c642fb52cdac15ca0e1c9dbc3f";
 
   # Per-server definitions. `memory` is the JVM heap; `memoryMax` is the cgroup
   # hard cap (heap + off-heap + Forge overhead). Each is pinned to 4 cores so a
