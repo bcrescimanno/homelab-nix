@@ -27,7 +27,7 @@
     # corruption (hosts/terra-display-glitches.md, 2026-12-25).
     # Consumed only by the gamescope pin in hosts/terra.nix; delete with it.
     # Renovate must never move it (renovate.json, pinned-nixpkgs rule).
-    nixpkgs-terra-display.url = "github:NixOS/nixpkgs/81dec27f63cf4eb5e1d9808fd0a79baaccedccf6";
+    nixpkgs-terra-display.url = "github:NixOS/nixpkgs/1e83e8e5beccf2eef383524261d1558225a3d083";
     # Track `nixos-unstable` (not `main`): we run nixos-unstable, and this is
     # nixos-raspberrypi's branch for that channel, so the two move
     # together. The stable `main` branch lags — it froze at 2026-05-17 with an
