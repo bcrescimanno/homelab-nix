@@ -229,7 +229,15 @@ if bz:
     # read it from there rather than pinning a copy in sops.
     with open(bz["configPath"]) as fh:
         cfg_txt = fh.read()
-    bkey = re.search(r"^auth:\s*$\s*apikey:\s*(\S+)", cfg_txt, re.M).group(1)
+    # Match apikey anywhere in the top-level auth: block, not as its first
+    # key: Bazarr writes the block's keys sorted, and a new one sorting ahead
+    # of apikey (allow_iframe_embedding, Dec 2026) broke a first-key match.
+    # Several other sections have their own apikey, so the block is bounded.
+    block = re.search(r"^auth:[ \t]*\n((?:[ \t]+.*\n?)*)", cfg_txt, re.M)
+    m = block and re.search(r"^[ \t]+apikey:[ \t]*['\"]?([^'\"\s]+)", block.group(1), re.M)
+    if not m:
+        sys.exit("bazarr: no auth.apikey in %s" % bz["configPath"])
+    bkey = m.group(1)
     bbase = "http://localhost:%d" % bz["port"]
     bhdr = {"X-API-KEY": bkey}
     wait_for(bbase + "/api/system/settings", bhdr, "bazarr")

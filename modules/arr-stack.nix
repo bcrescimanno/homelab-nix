@@ -306,7 +306,8 @@ in
       ];
     };
 
-    # Cloudflare challenge solver for Prowlarr (today: EZTV and 1337x).
+    # Cloudflare challenge solver for Prowlarr (today: 1337x only; EZTV was
+    # dropped upstream as malware and deleted 2027-01-02).
     #
     # MUST live in gluetun's netns, which is why it is a container and not the
     # native services.flaresolverr. FlareSolverr fetches the tracker page itself
